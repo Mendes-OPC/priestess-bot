@@ -1,0 +1,32 @@
+# Segredos: nunca versionar
+.env
+.env.*
+*.pem
+secrets/
+
+# Código do bot antigo: só para consulta local, pode conter tokens
+legacy/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Build e infraestrutura
+build/
+dist/
+cdk.out/
+.aws-sam/
+.terraform/
+
+# Imagens e áudio dos catálogos (ficam no S3, não no git)
+original/
+obscured/
+*.mp3
+*.wav
+*.ogg
+*.m4a

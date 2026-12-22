@@ -1,0 +1,17 @@
+[project]
+name = "priestess-bot"
+version = "0.1.0"
+description = "Bot de jogos para Discord (Arkdle, Guess Who, Musiquiz) em arquitetura serverless na AWS"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
