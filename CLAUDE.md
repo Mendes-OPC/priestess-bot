@@ -50,8 +50,9 @@ cd infra; cdk synth
 Meta: Arkdle de ponta a ponta na AWS, com ranking e rodadas agendadas. Guess Who e Musiquiz ficam para a
 semana 2.
 
-1. Fundação: repositório, CI, CDK. **Feito**, exceto git/GitHub e CI verde.
-2. Seção 7 (modelo de dados) e domínio puro do Arkdle.
+1. Fundação: repositório (github.com/Mendes-OPC/priestess-bot), CI, CDK. **Feito** (CI verde em 22/12).
+2. Seção 7 (modelo de dados) e domínio puro do Arkdle. **Feito** (`domain/arkdle.py`,
+   `domain/selection.py`, `domain/text.py`). O legado fica em `legacy/`, fora do git.
 3. Fluxos 6.x, S3 (8), segurança (9), ADRs 001/003/004/005. Só documentação.
 4. Repositórios DynamoDB e teste de concorrência.
 5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB.
