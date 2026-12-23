@@ -6,14 +6,19 @@ agendada. Aqui só se confere o que dá para ver sem baixar (nome e tamanho do a
 
 from typing import Any
 
-from priestess.application.catalog_admin import MAX_CATALOG_BYTES
+from priestess.application.catalog_admin import ARKDLE, GUESS_WHO, MAX_CATALOG_BYTES
 from priestess.domain.arkdle import InvalidCatalogError
 from priestess.handlers import texts
 from priestess.handlers.interaction import Interaction, deferred_private, private_message
 from priestess.handlers.services import Services
 
+GAMES = (("Arkdle", ARKDLE), ("Guess Who", GUESS_WHO))
+
 
 def upload(interaction: Interaction, services: Services) -> dict[str, Any]:
+    game = str(interaction.options.get("jogo", ARKDLE))
+    if game not in dict(GAMES).values():
+        raise InvalidCatalogError("Escolha o jogo do catálogo.")
     file = interaction.attachment("arquivo")
     if not file or not str(file.get("filename", "")).lower().endswith(".json"):
         raise InvalidCatalogError("Envie o catálogo como um arquivo .json.")
@@ -22,6 +27,7 @@ def upload(interaction: Interaction, services: Services) -> dict[str, Any]:
     services.async_work.submit(
         {
             "action": "upload_catalog",
+            "game": game,
             "url": file["url"],
             "application_id": interaction.application_id,
             "token": interaction.token,

@@ -58,6 +58,20 @@ python tools/register_commands.py --guild ID_DO_SERVIDOR_DE_ADMINISTRACAO --owne
 7. Fim de temporada: em 01/01 à 0h, o pódio da `beta-2026-12` sai em #ranking. Sem uma próxima
    temporada cadastrada, o proprietário recebe uma mensagem direta.
 
+## Acervo do Guess Who
+
+As imagens ficam fora do repositório (`Priestess-Bot-Dev/original`). A ferramenta gera as
+silhuetas, envia só o que ainda não está no bucket e grava o catálogo; depois, o catálogo é
+publicado pelo Discord, que confere se todas as imagens citadas existem:
+
+```powershell
+python tools/sync_guess_who.py --source "CAMINHO\Priestess-Bot-Dev\original" --sheet build\guess-who-silhuetas.png
+```
+
+Revise a folha: uma silhueta que virou borrão vai para `catalogs/guess-who/disabled.txt` (não é
+sorteada, mas o nome continua valendo como palpite). Rode de novo e publique com
+`/catalogo enviar jogo:Guess Who` anexando `catalogs/guess-who/operators.json`.
+
 ## Ler os logs
 
 Os nomes dos grupos de log estão nas saídas `ScheduledLogGroup` e `HttpLogGroup`. Cada execução

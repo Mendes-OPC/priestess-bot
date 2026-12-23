@@ -123,7 +123,7 @@ class ScheduledApp:
 
     def _upload_catalog(self, event: dict[str, Any]) -> dict[str, Any]:
         try:
-            result = self.catalog.publish(event["url"])
+            result = self.catalog.publish(event.get("game", "arkdle"), event["url"])
             content, published = texts.catalog_published(result), True
         except DomainError as exc:
             content, published = texts.catalog_rejected(str(exc)), False

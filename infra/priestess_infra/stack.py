@@ -154,6 +154,8 @@ class PriestessStack(Stack):
         )
         scheduled_fn.add_to_role_policy(table_access)
         bucket.grant_read(scheduled_fn, "catalogs/*")
+        # Guess Who: conferir as imagens citadas no catálogo e, na abertura, ler a imagem sorteada.
+        bucket.grant_read(scheduled_fn, "guess-who/*")
         # /catalogo enviar grava uma versão nova; o bucket versionado guarda as anteriores.
         # Só PutObject (grant_put também daria tags, retenção e legal hold).
         scheduled_fn.add_to_role_policy(
@@ -378,6 +380,16 @@ class PriestessStack(Stack):
                     ),
                     iam.PolicyStatement(
                         actions=["cloudformation:DescribeStacks"], resources=[self.stack_id]
+                    ),
+                    # tools/sync_guess_who.py: lista o que já subiu e envia só o que falta.
+                    # Sem DeleteObject: a chave vem do conteúdo e nada é sobrescrito.
+                    iam.PolicyStatement(
+                        actions=["s3:ListBucket"],
+                        resources=[bucket.bucket_arn],
+                        conditions={"StringLike": {"s3:prefix": ["guess-who/*"]}},
+                    ),
+                    iam.PolicyStatement(
+                        actions=["s3:PutObject"], resources=[bucket.arn_for_objects("guess-who/*")]
                     ),
                 ],
             )

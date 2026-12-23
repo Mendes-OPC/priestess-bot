@@ -1,43 +1,92 @@
-"""Catálogo pelo proprietário: /catalogo enviar e /catalogo status (seções 8.2 e 8.3).
+"""Catálogos pelo proprietário: /catalogo enviar e /catalogo status (seções 8.2 e 8.3).
 
 O envio é validado por inteiro antes de gravar: um arquivo com qualquer problema é recusado e
 o catálogo atual continua valendo. Gravar cria uma versão nova no bucket versionado, e as
 funções passam a usá-la na próxima verificação do cache. Rodadas em andamento não mudam,
 porque guardam o snapshot do operador (ADR-005).
+
+Cada jogo entra como um `GameCatalog` (como ler, como validar, onde está o atual). No Guess
+Who, o catálogo só é aceito se todas as imagens que ele cita já estiverem no bucket.
 """
 
 import json
 import logging
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Protocol
 
-from priestess.domain.arkdle import (
-    InvalidCatalogError,
-    OperatorCatalog,
-    check_publishable,
-    parse_catalog,
-)
+from priestess.domain import arkdle, guess_who
+from priestess.domain.arkdle import InvalidCatalogError
 from priestess.domain.errors import InfrastructureError
-from priestess.ports.catalog import ArkdleCatalogProvider, CatalogStore
+from priestess.ports.catalog import (
+    ArkdleCatalogProvider,
+    CatalogStore,
+    GuessWhoCatalogProvider,
+    MediaStore,
+)
 from priestess.ports.discord import AttachmentFetcher
 
 ARKDLE = "arkdle"
+GUESS_WHO = "guess_who"
 MAX_CATALOG_BYTES = 1024 * 1024
-"""O catálogo atual tem cerca de 100 KB; 1 MB deixa folga sem aceitar qualquer coisa."""
+"""O catálogo do Arkdle tem cerca de 100 KB e o do Guess Who cerca de 400 KB; 1 MB deixa folga."""
 
 logger = logging.getLogger("priestess.catalog_admin")
 
 
+class Catalog(Protocol):
+    def __len__(self) -> int: ...
+
+    def ids(self) -> set[str]: ...
+
+    def eligible_ids(self) -> list[str]: ...
+
+
+class CatalogProvider(Protocol):
+    def get(self) -> Catalog: ...
+
+
+@dataclass(frozen=True)
+class GameCatalog:
+    game: str
+    label: str
+    provider: CatalogProvider
+    parse: Callable[[object], Catalog]
+    check: Callable[[Catalog], None]
+    media_keys: Callable[[Catalog], set[str]] | None = None
+    """Chaves de mídia que o catálogo cita e que precisam existir no bucket."""
+
+
+def arkdle_catalog(provider: ArkdleCatalogProvider) -> GameCatalog:
+    return GameCatalog(ARKDLE, "Arkdle", provider, arkdle.parse_catalog, arkdle.check_publishable)
+
+
+def guess_who_catalog(provider: GuessWhoCatalogProvider) -> GameCatalog:
+    return GameCatalog(
+        GUESS_WHO,
+        "Guess Who",
+        provider,
+        guess_who.parse_catalog,
+        guess_who.check_publishable,
+        media_keys=lambda c: c.media_keys(),
+    )
+
+
 @dataclass(frozen=True)
 class CatalogStatus:
+    label: str
     total: int
     available: int
     version_id: str | None
     updated_at: datetime | None
+    present: bool = True
+    """False se esse jogo ainda não tem catálogo publicado."""
 
 
 @dataclass(frozen=True)
 class PublishResult:
+    label: str
     total: int
     available: int
     version_id: str
@@ -48,19 +97,28 @@ class PublishResult:
 
 
 class CatalogStatusQuery:
-    def __init__(self, provider: ArkdleCatalogProvider, store: CatalogStore) -> None:
-        self._provider = provider
+    def __init__(self, games: list[GameCatalog], store: CatalogStore) -> None:
+        self._games = games
         self._store = store
 
-    def status(self) -> CatalogStatus:
-        catalog = self._provider.get()
-        stored = self._store.describe(ARKDLE)
-        return CatalogStatus(
-            total=len(catalog),
-            available=len(catalog.eligible_ids()),
-            version_id=stored.version_id if stored else None,
-            updated_at=stored.updated_at if stored else None,
-        )
+    def status(self) -> list[CatalogStatus]:
+        result = []
+        for spec in self._games:
+            stored = self._store.describe(spec.game)
+            if stored is None:
+                result.append(CatalogStatus(spec.label, 0, 0, None, None, present=False))
+                continue
+            catalog = spec.provider.get()
+            result.append(
+                CatalogStatus(
+                    spec.label,
+                    total=len(catalog),
+                    available=len(catalog.eligible_ids()),
+                    version_id=stored.version_id,
+                    updated_at=stored.updated_at,
+                )
+            )
+        return result
 
 
 class CatalogPublisher:
@@ -68,26 +126,34 @@ class CatalogPublisher:
         self,
         fetcher: AttachmentFetcher,
         store: CatalogStore,
-        provider: ArkdleCatalogProvider,
+        games: list[GameCatalog],
+        media: MediaStore | None = None,
     ) -> None:
         self._fetcher = fetcher
         self._store = store
-        self._provider = provider
+        self._games: Mapping[str, GameCatalog] = {g.game: g for g in games}
+        self._media = media
 
-    def publish(self, url: str) -> PublishResult:
+    def publish(self, game: str, url: str) -> PublishResult:
+        spec = self._games.get(game)
+        if spec is None:
+            raise InvalidCatalogError(f"Jogo sem catálogo: {game!r}.")
         body = self._fetcher.fetch_attachment(url, MAX_CATALOG_BYTES)
         try:
             data = json.loads(body.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as exc:
             raise InvalidCatalogError(f"O arquivo não é um JSON válido: {exc}") from exc
-        catalog = parse_catalog(data)
-        check_publishable(catalog)
+        catalog = spec.parse(data)
+        spec.check(catalog)
+        if spec.media_keys is not None:
+            self._check_media(spec.media_keys(catalog))
 
-        previous = self._current()
-        version_id = self._store.put(ARKDLE, body)
+        previous = self._current(spec)
+        version_id = self._store.put(spec.game, body)
         new_ids = catalog.ids()
         old_ids = previous.ids() if previous else new_ids
         return PublishResult(
+            label=spec.label,
             total=len(catalog),
             available=len(catalog.eligible_ids()),
             version_id=version_id,
@@ -96,9 +162,21 @@ class CatalogPublisher:
             compared=previous is not None,
         )
 
-    def _current(self) -> OperatorCatalog | None:
+    def _check_media(self, keys: set[str]) -> None:
+        if self._media is None:
+            raise InfrastructureError("Sem acesso às mídias para conferir o catálogo.")
+        missing = sorted(self._media.missing(keys))
+        if missing:
+            shown = ", ".join(missing[:5])
+            more = f" e mais {len(missing) - 5}" if len(missing) > 5 else ""
+            raise InvalidCatalogError(
+                f"{len(missing)} imagens citadas não estão no bucket: {shown}{more}. "
+                "Envie as imagens com tools/sync_guess_who.py antes do catálogo."
+            )
+
+    def _current(self, spec: GameCatalog) -> Catalog | None:
         try:
-            return self._provider.get()
+            return spec.provider.get()
         except InfrastructureError:
-            logger.warning("Catálogo atual indisponível: o envio segue sem comparação")
+            logger.warning("Catálogo atual do %s indisponível: segue sem comparação", spec.label)
             return None

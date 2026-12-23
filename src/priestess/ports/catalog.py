@@ -5,11 +5,26 @@ from datetime import datetime
 from typing import Protocol
 
 from priestess.domain.arkdle import OperatorCatalog
+from priestess.domain.guess_who import GuessWhoCatalog
 
 
 class ArkdleCatalogProvider(Protocol):
     def get(self) -> OperatorCatalog:
         """Último catálogo válido. InfrastructureError se não houver nenhum utilizável."""
+        ...
+
+
+class GuessWhoCatalogProvider(Protocol):
+    def get(self) -> GuessWhoCatalog:
+        """Último catálogo válido. InfrastructureError se não houver nenhum utilizável."""
+        ...
+
+
+class MediaStore(Protocol):
+    """Arquivos de mídia dos jogos no bucket (imagens do Guess Who)."""
+
+    def missing(self, keys: set[str]) -> set[str]:
+        """Quais destas chaves não existem no bucket."""
         ...
 
 

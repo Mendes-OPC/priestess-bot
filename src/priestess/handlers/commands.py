@@ -96,15 +96,18 @@ COMMANDS: tuple[Command, ...] = (
     ),
     Command(
         "catalogo",
-        "Catálogo de operadores do Arkdle (proprietário)",
+        "Catálogos de operadores dos jogos (proprietário)",
         subcommands=(
             Subcommand(
                 "enviar",
                 "Valida e publica um novo operators.json",
                 catalog.upload,
-                (Option("arquivo", "O operators.json completo", type=ATTACHMENT),),
+                (
+                    Option("jogo", "De qual jogo é o catálogo", choices=catalog.GAMES),
+                    Option("arquivo", "O operators.json completo", type=ATTACHMENT),
+                ),
             ),
-            Subcommand("status", "Mostra a versão em uso", catalog.status),
+            Subcommand("status", "Mostra as versões em uso", catalog.status),
         ),
         owner_only=True,
     ),

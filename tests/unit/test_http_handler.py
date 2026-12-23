@@ -77,7 +77,10 @@ class SeasonRepo:
 
 class CatalogQuery:
     def status(self):
-        return CatalogStatus(178, 170, "v3", NOW)
+        return [
+            CatalogStatus("Arkdle", 178, 170, "v3", NOW),
+            CatalogStatus("Guess Who", 0, 0, None, None, present=False),
+        ]
 
 
 class GuildRepo:
@@ -405,6 +408,7 @@ def test_enviar_catalogo_recusa_antes_de_baixar(filename, size, expected):
 def test_status_do_catalogo():
     content = reply(app().handle(event(catalog_command("status"))))
     assert "178 (170 disponíveis" in content and "`v3`" in content
+    assert "**Catálogo do Guess Who**\nNenhum catálogo publicado" in content
 
 
 def test_catalogo_e_so_do_proprietario():
@@ -416,11 +420,21 @@ def test_opcao_de_arquivo_e_registrada_como_anexo():
     enviar = next(o for o in cmds["catalogo"]["options"] if o["name"] == "enviar")
     assert enviar["options"] == [
         {
+            "type": 3,
+            "name": "jogo",
+            "description": "De qual jogo é o catálogo",
+            "required": True,
+            "choices": [
+                {"name": "Arkdle", "value": "arkdle"},
+                {"name": "Guess Who", "value": "guess_who"},
+            ],
+        },
+        {
             "type": 11,
             "name": "arquivo",
             "description": "O operators.json completo",
             "required": True,
-        }
+        },
     ]
 
 

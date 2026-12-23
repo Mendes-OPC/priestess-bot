@@ -77,11 +77,11 @@ class Publisher:
     def __init__(self, error=None):
         self.error, self.urls = error, []
 
-    def publish(self, url):
+    def publish(self, game, url):
         if self.error:
             raise self.error
-        self.urls.append(url)
-        return PublishResult(180, 172, "v4", ("nova",), (), True)
+        self.urls.append((game, url))
+        return PublishResult("Arkdle", 180, 172, "v4", ("nova",), (), True)
 
 
 def app(report=None, ranking=None, seasons=None, season_end=None, publisher=None):
@@ -218,3 +218,11 @@ def test_catalogo_recusado_mostra_o_motivo():
     assert a.handle(CATALOG_JOB)["published"] is False
     content = discord.edits[0][2]["content"]
     assert "recusado; o atual continua valendo" in content and "ID repetido" in content
+
+
+def test_catalogo_vai_para_o_jogo_escolhido():
+    publisher = Publisher()
+    a, _, _ = app(publisher=publisher)
+    a.handle({**CATALOG_JOB, "game": "guess_who"})
+    a.handle(CATALOG_JOB)  # evento antigo, sem jogo: Arkdle
+    assert publisher.urls == [("guess_who", "https://cdn/x.json"), ("arkdle", "https://cdn/x.json")]

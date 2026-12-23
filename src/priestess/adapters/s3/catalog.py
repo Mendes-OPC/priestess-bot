@@ -1,4 +1,4 @@
-"""Catálogo do Arkdle lido do S3 com cache em memória (seção 8.3 da arquitetura).
+"""Catálogos dos jogos lidos do S3 com cache em memória (seção 8.3 da arquitetura).
 
 - O catálogo fica na memória do contêiner da Lambda.
 - A cada CHECK_EVERY, um GET condicional (If-None-Match com o ETag) verifica se mudou;
@@ -10,34 +10,50 @@
 
 import json
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from botocore.exceptions import BotoCoreError, ClientError
 
+from priestess.domain import guess_who
 from priestess.domain.arkdle import InvalidCatalogError, OperatorCatalog, parse_catalog
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.clock import Clock
 
 ARKDLE_KEY = "catalogs/arkdle/operators.json"
+GUESS_WHO_KEY = "catalogs/guess-who/operators.json"
 CHECK_EVERY = timedelta(minutes=5)
 STALE_LIMIT = timedelta(hours=24)
 
 logger = logging.getLogger("priestess.catalog")
 
 
-class S3ArkdleCatalog:
-    def __init__(self, client: Any, bucket: str, clock: Clock, key: str = ARKDLE_KEY) -> None:
+C = TypeVar("C")
+
+
+class S3Catalog(Generic[C]):  # noqa: UP046 (o Python local ainda é 3.11)
+    def __init__(
+        self,
+        client: Any,
+        bucket: str,
+        clock: Clock,
+        key: str,
+        parse: Callable[[object], C],
+        label: str,
+    ) -> None:
         self._s3 = client
         self._bucket = bucket
         self._key = key
         self._clock = clock
-        self._catalog: OperatorCatalog | None = None
+        self._parse = parse
+        self._label = label
+        self._catalog: C | None = None
         self._etag: str | None = None
         self._confirmed_at: datetime | None = None  # última vez que o S3 confirmou a versão
         self._checked_at: datetime | None = None
 
-    def get(self) -> OperatorCatalog:
+    def get(self) -> C:
         now = self._clock.now()
         if self._catalog and self._checked_at and now - self._checked_at < CHECK_EVERY:
             return self._catalog
@@ -48,9 +64,9 @@ class S3ArkdleCatalog:
             if self._catalog and self._confirmed_at and now - self._confirmed_at < STALE_LIMIT:
                 logger.warning("S3 indisponível; usando o último catálogo válido: %s", exc)
                 return self._catalog
-            raise InfrastructureError(f"Catálogo do Arkdle indisponível: {exc}") from exc
+            raise InfrastructureError(f"Catálogo do {self._label} indisponível: {exc}") from exc
         if self._catalog is None:
-            raise InfrastructureError("Nenhum catálogo válido do Arkdle foi carregado.")
+            raise InfrastructureError(f"Nenhum catálogo válido do {self._label} foi carregado.")
         return self._catalog
 
     def _refresh(self, now: datetime) -> None:
@@ -66,10 +82,20 @@ class S3ArkdleCatalog:
             raise
         etag = resp.get("ETag")
         try:
-            catalog = parse_catalog(json.loads(resp["Body"].read()))
+            catalog = self._parse(json.loads(resp["Body"].read()))
         except (InvalidCatalogError, ValueError) as exc:
             # Versão nova quebrada: mantém a anterior e não marca o ETag como visto,
             # para tentar de novo na próxima verificação (pode ter sido corrigida).
             logger.error("Catálogo %s recusado: %s", etag, exc)
             return
         self._catalog, self._etag, self._confirmed_at = catalog, etag, now
+
+
+class S3ArkdleCatalog(S3Catalog[OperatorCatalog]):
+    def __init__(self, client: Any, bucket: str, clock: Clock, key: str = ARKDLE_KEY) -> None:
+        super().__init__(client, bucket, clock, key, parse_catalog, "Arkdle")
+
+
+class S3GuessWhoCatalog(S3Catalog[guess_who.GuessWhoCatalog]):
+    def __init__(self, client: Any, bucket: str, clock: Clock, key: str = GUESS_WHO_KEY) -> None:
+        super().__init__(client, bucket, clock, key, guess_who.parse_catalog, "Guess Who")

@@ -1,0 +1,4 @@
+# Operadores do Guess Who que não são sorteados: a arte base vira borrão na silhueta.
+# Um nome por linha, como o nome da pasta do acervo. Continuam valendo como palpite.
+Amiya Guard
+Amiya Medic

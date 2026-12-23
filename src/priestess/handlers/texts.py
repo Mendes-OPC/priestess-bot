@@ -159,22 +159,27 @@ def _next_season(season: Season, upcoming: Season | None) -> str:
 DISCORD_LIMIT = 2000
 
 
-def catalog_status(status: CatalogStatus) -> str:
-    lines = [
-        "**Catálogo do Arkdle**",
-        f"Operadores: {status.total} ({status.available} disponíveis para sorteio)",
-    ]
-    if status.updated_at:
-        lines.append(
-            f"Versão: `{status.version_id or '-'}`, de "
-            f"{status.updated_at.astimezone(GAME_TZ):%d/%m/%Y %H:%M}"
-        )
-    return "\n".join(lines)
+def catalog_status(statuses: list[CatalogStatus]) -> str:
+    blocks = []
+    for status in statuses:
+        lines = [f"**Catálogo do {status.label}**"]
+        if not status.present:
+            lines.append("Nenhum catálogo publicado. Use `/catalogo enviar`.")
+            blocks.append("\n".join(lines))
+            continue
+        lines.append(f"Operadores: {status.total} ({status.available} disponíveis para sorteio)")
+        if status.updated_at:
+            lines.append(
+                f"Versão: `{status.version_id or '-'}`, de "
+                f"{status.updated_at.astimezone(GAME_TZ):%d/%m/%Y %H:%M}"
+            )
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
 
 
 def catalog_published(result: PublishResult) -> str:
     lines = [
-        f"✅ Catálogo publicado: {result.total} operadores "
+        f"✅ Catálogo do {result.label} publicado: {result.total} operadores "
         f"({result.available} disponíveis). Versão `{result.version_id or '-'}`.",
     ]
     if not result.compared:

@@ -98,7 +98,9 @@ Decisões (confirmadas em 23/12):
   detectada de graça. O catálogo JSON segue por `/catalogo enviar`.
 - A obscurecida é gerada pela ferramenta a partir da original (as pastas legadas divergem: 23 só
   em `original`, 21 só em `obscured`).
-- Sorteio: operador pela regra dos 7 dias; imagem do operador ao acaso.
+- Sorteio: operador pela regra dos 7 dias. **Revisto** em 23/12: só a arte base de cada operador
+  (E2 e skins têm cenário e a silhueta vira borrão, como o legado já sabia); artes base que também
+  viram borrão ficam em `catalogs/guess-who/disabled.txt`.
 
 14. (24/12) Domínio e ciclo comum: extrair de `RoundService` o ciclo de rodada; `domain/guess_who.py`
     (catálogo com imagens, snapshot com chave/VersionId/SHA-256, uma tentativa, 10 pontos,
@@ -108,6 +110,8 @@ Decisões (confirmadas em 23/12):
 15. (26/12) Acervo: `tools/sync_guess_who.py` (obscurece, envia original e obscurecida com chave
     por SHA-256, gera o catálogo); `/catalogo enviar` com opção `jogo`, validando que as imagens
     existem; `s3:PutObject` em `guess-who/*` para o grupo `Operators`.
+    **Código pronto** em 23/12 (Pillow, sem OpenCV; 359 operadores, `Noir Corne` sem arte base);
+    falta revisar a folha de silhuetas, deploy, envio das imagens e publicação do catálogo.
 16. (27/12) Persistência: sessão e participação única condicional; pontos em `GUESS_WHO` e no geral
     na mesma transação; teste de concorrência com moto.
 17. (28/12) Abertura: a Lambda agendada lê a obscurecida, confere o SHA-256 e publica como anexo

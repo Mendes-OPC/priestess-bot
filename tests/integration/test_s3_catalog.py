@@ -117,3 +117,38 @@ def test_cada_envio_vira_uma_versao_e_o_cache_ve_a_nova(s3):
     versions = s3.list_object_versions(Bucket=BUCKET, Prefix=ARKDLE_KEY)["Versions"]
     assert len(versions) == 2
     assert len(S3ArkdleCatalog(s3, BUCKET, Clock()).get()) == 2
+
+
+# --- Guess Who ---------------------------------------------------------------------------------
+
+
+def test_media_store_aponta_so_as_chaves_que_faltam(s3):
+    from priestess.adapters.s3.media_store import S3MediaStore
+
+    for i in range(3):
+        s3.put_object(Bucket=BUCKET, Key=f"guess-who/{i}.png", Body=b"x")
+    s3.put_object(Bucket=BUCKET, Key="catalogs/fora-do-prefixo.png", Body=b"x")
+    store = S3MediaStore(s3, BUCKET)
+    wanted = {
+        "guess-who/0.png",
+        "guess-who/2.png",
+        "guess-who/9.png",
+        "catalogs/fora-do-prefixo.png",
+    }
+    assert store.missing(wanted) == {"guess-who/9.png", "catalogs/fora-do-prefixo.png"}
+
+
+def test_catalogo_do_guess_who_e_lido_com_o_mesmo_cache(s3):
+    from priestess.adapters.s3.catalog import GUESS_WHO_KEY, S3GuessWhoCatalog
+    from tests.unit.test_catalog_admin import gw_doc
+
+    s3.put_object(Bucket=BUCKET, Key=GUESS_WHO_KEY, Body=json.dumps(gw_doc()).encode())
+    catalog = S3GuessWhoCatalog(s3, BUCKET, Clock()).get()
+    assert len(catalog) == 8 and len(catalog.media_keys()) == 16
+
+
+def test_sem_catalogo_do_guess_who_o_erro_cita_o_jogo(s3):
+    from priestess.adapters.s3.catalog import S3GuessWhoCatalog
+
+    with pytest.raises(InfrastructureError, match="Guess Who"):
+        S3GuessWhoCatalog(s3, BUCKET, Clock()).get()

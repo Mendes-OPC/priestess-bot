@@ -4,7 +4,11 @@ import json
 
 import pytest
 
-from priestess.application.catalog_admin import CatalogPublisher
+from priestess.application.catalog_admin import (
+    CatalogPublisher,
+    arkdle_catalog,
+    guess_who_catalog,
+)
 from priestess.domain.arkdle import MIN_AVAILABLE, InvalidCatalogError, parse_catalog
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.discord import AttachmentRejectedError
@@ -60,7 +64,9 @@ class Provider:
 def publish(body, provider=None):
     store = Store()
     raw = body if isinstance(body, bytes) else json.dumps(body).encode()
-    result = CatalogPublisher(Fetcher(raw), store, provider or Provider(doc(*BASE))).publish("u")
+    result = CatalogPublisher(
+        Fetcher(raw), store, [arkdle_catalog(provider or Provider(doc(*BASE)))]
+    ).publish("arkdle", "u")
     return result, store
 
 
@@ -86,7 +92,9 @@ def test_arquivo_invalido_nao_grava_nada(body, expected):
     store = Store()
     raw = body if isinstance(body, bytes) else json.dumps(body).encode()
     with pytest.raises(InvalidCatalogError, match=expected):
-        CatalogPublisher(Fetcher(raw), store, Provider(doc(*BASE))).publish("u")
+        CatalogPublisher(Fetcher(raw), store, [arkdle_catalog(Provider(doc(*BASE)))]).publish(
+            "arkdle", "u"
+        )
     assert store.bodies == []
 
 
@@ -94,10 +102,74 @@ def test_anexo_recusado_nao_grava_nada():
     store = Store()
     fetcher = Fetcher(error=AttachmentRejectedError("grande"))
     with pytest.raises(AttachmentRejectedError):
-        CatalogPublisher(fetcher, store, Provider(doc(*BASE))).publish("u")
+        CatalogPublisher(fetcher, store, [arkdle_catalog(Provider(doc(*BASE)))]).publish(
+            "arkdle", "u"
+        )
     assert store.bodies == []
 
 
 def test_sem_catalogo_atual_publica_sem_comparar():
     result, store = publish(doc(*BASE), Provider(fail=True))
     assert result.compared is False and result.added == () and store.bodies
+
+
+# --- Guess Who ---------------------------------------------------------------------------------
+
+
+def gw_doc(n=8):
+    from tests.unit.test_guess_who import ref
+
+    def entry(i):
+        o, r = ref(f"o{i}"), ref(f"r{i}")
+        return {
+            "id": f"op{i}",
+            "name": f"Op{i}",
+            "images": [
+                {
+                    "obscured": {"key": o.key, "sha256": o.sha256},
+                    "original": {"key": r.key, "sha256": r.sha256},
+                }
+            ],
+        }
+
+    return {"version": 1, "operators": [entry(i) for i in range(n)]}
+
+
+class Media:
+    def __init__(self, missing=()):
+        self.missing_keys, self.asked = set(missing), None
+
+    def missing(self, keys):
+        self.asked = keys
+        return keys & self.missing_keys
+
+
+def publish_gw(body, media):
+    from priestess.domain.guess_who import parse_catalog as gw_parse
+
+    store = Store()
+    provider = Provider()
+    provider.get = lambda: gw_parse(gw_doc())
+    games = [arkdle_catalog(Provider(doc(*BASE))), guess_who_catalog(provider)]
+    raw = json.dumps(body).encode()
+    return CatalogPublisher(Fetcher(raw), store, games, media).publish("guess_who", "u"), store
+
+
+def test_guess_who_publica_quando_todas_as_imagens_existem():
+    media = Media()
+    result, store = publish_gw(gw_doc(), media)
+    assert result.label == "Guess Who" and result.total == 8 and store.bodies
+    assert len(media.asked) == 16  # obscurecida e original de cada operador
+
+
+def test_guess_who_recusa_se_falta_imagem_no_bucket():
+    from priestess.domain.guess_who import parse_catalog as gw_parse
+
+    falta = sorted(gw_parse(gw_doc()).media_keys())[0]
+    with pytest.raises(InvalidCatalogError, match="1 imagens citadas não estão no bucket"):
+        publish_gw(gw_doc(), Media(missing=[falta]))
+
+
+def test_jogo_desconhecido_e_recusado():
+    with pytest.raises(InvalidCatalogError, match="Jogo sem catálogo"):
+        CatalogPublisher(Fetcher(b"{}"), Store(), []).publish("musiquiz", "u")
