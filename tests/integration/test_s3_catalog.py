@@ -1,0 +1,104 @@
+"""Cache do catálogo no S3 (moto): ETag, catálogo inválido e falha do S3."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import boto3
+import pytest
+from moto import mock_aws
+
+from priestess.adapters.s3.catalog import ARKDLE_KEY, S3ArkdleCatalog
+from priestess.domain.errors import InfrastructureError
+
+BUCKET = "priestess-catalogs-test"
+ATTRS = {"gender": "Mulher", "class": "Guard"}
+
+
+def doc(*names):
+    return {
+        "version": 1,
+        "operators": [{"id": n.lower(), "name": n, "attributes": ATTRS} for n in names],
+    }
+
+
+class Clock:
+    def __init__(self):
+        self.value = datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
+
+    def now(self):
+        return self.value
+
+
+@pytest.fixture
+def s3(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    with mock_aws():
+        client = boto3.client("s3", region_name="sa-east-1")
+        client.create_bucket(
+            Bucket=BUCKET, CreateBucketConfiguration={"LocationConstraint": "sa-east-1"}
+        )
+        yield client
+
+
+def put(s3, data):
+    s3.put_object(Bucket=BUCKET, Key=ARKDLE_KEY, Body=json.dumps(data).encode())
+
+
+class Counting:
+    """Conta as chamadas ao S3 para provar que o cache evita leituras."""
+
+    def __init__(self, client):
+        self.client, self.calls = client, 0
+
+    def get_object(self, **kw):
+        self.calls += 1
+        return self.client.get_object(**kw)
+
+
+def test_cache_evita_leituras_dentro_de_5_minutos(s3):
+    put(s3, doc("Chen"))
+    counting, clock = Counting(s3), Clock()
+    cat = S3ArkdleCatalog(counting, BUCKET, clock)
+    assert len(cat.get()) == 1
+    clock.value += timedelta(minutes=4)
+    cat.get()
+    assert counting.calls == 1
+
+
+def test_versao_nova_entra_na_proxima_verificacao(s3):
+    put(s3, doc("Chen"))
+    clock = Clock()
+    cat = S3ArkdleCatalog(s3, BUCKET, clock)
+    cat.get()
+    put(s3, doc("Chen", "Amiya"))
+    clock.value += timedelta(minutes=6)
+    assert len(cat.get()) == 2
+
+
+def test_versao_nova_invalida_mantem_a_anterior(s3):
+    put(s3, doc("Chen"))
+    clock = Clock()
+    cat = S3ArkdleCatalog(s3, BUCKET, clock)
+    cat.get()
+    put(s3, doc("Chen", "Chen"))  # ID repetido
+    clock.value += timedelta(minutes=6)
+    assert len(cat.get()) == 1
+
+
+def test_s3_fora_usa_o_ultimo_valido_por_24h(s3):
+    put(s3, doc("Chen"))
+    clock = Clock()
+    cat = S3ArkdleCatalog(s3, BUCKET, clock)
+    cat.get()
+    s3.delete_object(Bucket=BUCKET, Key=ARKDLE_KEY)  # simula falha na leitura
+    clock.value += timedelta(hours=23)
+    assert len(cat.get()) == 1
+    clock.value += timedelta(hours=2)
+    with pytest.raises(InfrastructureError):
+        cat.get()
+
+
+def test_sem_catalogo_e_erro_de_infraestrutura(s3):
+    with pytest.raises(InfrastructureError):
+        S3ArkdleCatalog(s3, BUCKET, Clock()).get()

@@ -22,7 +22,7 @@ justificáveis em entrevista.
 ## Decisões aceitas
 
 - ADR-002: monólito modular, duas Lambdas (HTTP e agendada) a partir do mesmo pacote.
-- ADR-006: AWS CDK em Python (`infra/`). Bootstrap feito em `sa-east-1`. A stack ainda está vazia.
+- ADR-006: AWS CDK em Python (`infra/`). Bootstrap feito em `sa-east-1`. Stack `PriestessBot` no ar desde 23/12.
 - ADR-007: falhas do agendador em duas camadas (RetryPolicy/DLQ no Scheduler e destino OnFailure na
   Lambda), duas filas SQS com alarme, reprocessamento manual. Idade máxima curta na abertura.
 - Python 3.12; segredos no SSM Parameter Store (SecureString), nunca em arquivo.
@@ -42,8 +42,10 @@ justificáveis em entrevista.
 ```powershell
 ruff check .
 pytest -q
-cd infra; cdk synth
+cd infra; cdk synth --output C:\Users\user\.cdk-out\priestess
 ```
+
+O `cdk.out` fica fora do OneDrive: a sincronização trava a renomeação dos assets (erro EPERM).
 
 ## Plano de 7 dias (22–28/12/2026, ~3–4 h/dia)
 
@@ -57,7 +59,9 @@ semana 2.
    (documento v0.3). Trabalho lento sai da interação via invocação assíncrona da Lambda agendada.
 4. Repositórios DynamoDB e teste de concorrência. **Feito** em 23/12
    (`adapters/dynamodb/arkdle_repository.py`, testes em `tests/integration/` com moto).
-5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB.
+5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB. **Feito** em 23/12:
+   stack `PriestessBot` em sa-east-1, comandos registrados no servidor de teste e `/arkdle` testado no
+   Discord. Até o Dia 6 a rodada é aberta com `tools/open_round.py`.
 6. Agendador, DLQs, alarmes, temporada e `/ranking`.
 7. Diagrama, custos, revisão do documento, README.
 

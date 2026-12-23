@@ -130,6 +130,32 @@ class OperatorCatalog:
         return [op.id for op in self._by_id.values() if op.available]
 
 
+def parse_catalog(data: object) -> OperatorCatalog:
+    """Lê o JSON do catálogo (seção 8.2 da arquitetura) e valida por inteiro.
+
+    Qualquer campo faltando ou com tipo errado rejeita o catálogo todo (Q325).
+    """
+    try:
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise InvalidCatalogError("Catálogo sem 'version: 1'.")
+        raw = data["operators"]
+        operators = [
+            Operator(
+                id=str(item["id"]),
+                name=str(item["name"]),
+                aliases=tuple(str(a) for a in item.get("aliases", [])),
+                available=bool(item.get("available", True)),
+                attributes={str(k): str(v) for k, v in item["attributes"].items()},
+            )
+            for item in raw
+        ]
+    except InvalidCatalogError:
+        raise
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise InvalidCatalogError(f"Catálogo com formato inválido: {exc!r}") from exc
+    return OperatorCatalog(operators)
+
+
 # --- Pontuação ---------------------------------------------------------------------------------
 
 

@@ -1,0 +1,2681 @@
+{
+  "version": 1,
+  "operators": [
+    {
+      "id": "12f",
+      "name": "12F",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rhodes Island",
+        "rarity": "2 estrelas",
+        "class": "Caster",
+        "subclass": "Splash",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "aak",
+      "name": "Aak",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Lee's Detective Agency",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Geek",
+        "nationality": "Lungmen",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "absinthe",
+      "name": "Absinthe",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Ursus",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Ursus",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "aciddrop",
+      "name": "Aciddrop",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "4 estrelas",
+        "class": "Sniper",
+        "subclass": "Heavyshooter",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "adnachiel",
+      "name": "Adnachiel",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Op Reserve A4",
+        "rarity": "3 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Laterano",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "akafuyu",
+      "name": "Akafuyu",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Higashi",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Soloblade",
+        "nationality": "Higashi",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "almond",
+      "name": "Almond",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Blacksteel",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Hookmaster",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ambriel",
+      "name": "Ambriel",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Laterano",
+        "rarity": "4 estrelas",
+        "class": "Sniper",
+        "subclass": "Deadeye",
+        "nationality": "Laterano",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "amiya",
+      "name": "Amiya",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Rim Billiton",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "andreana",
+      "name": "Andreana",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Abyssal Hunters",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Deadeye",
+        "nationality": "Iberia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "angelina",
+      "name": "Angelina",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Siracusa",
+        "rarity": "6 estrelas",
+        "class": "Supporter",
+        "subclass": "Decel Binder",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ansel",
+      "name": "Ansel",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Op Reserve A4",
+        "rarity": "3 estrelas",
+        "class": "Medic",
+        "subclass": "Medic",
+        "nationality": "Rim Billiton",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "aosta",
+      "name": "Aosta",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Chiave's Gang",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Spreadshooter",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "april",
+      "name": "April",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Rim Billiton",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "archetto",
+      "name": "Archetto",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Laterano",
+        "rarity": "6 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Laterano",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "arene",
+      "name": "Arene",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Laterano",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Lord",
+        "nationality": "Laterano",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "aroma",
+      "name": "Aroma",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Siracusa",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Blast",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "asbestos",
+      "name": "Asbestos",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Arts Protector",
+        "nationality": "Rim Billiton",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ascalon",
+      "name": "Ascalon",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "S.W.E.E.P.",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Ambusher",
+        "nationality": "Kazdel",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ash",
+      "name": "Ash",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Team Rainbow",
+        "rarity": "6 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "ashlock",
+      "name": "Ashlock",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Pinus Sylvestris",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Fortress",
+        "nationality": "Kazimierz",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "astesia",
+      "name": "Astesia",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Arts Fighter",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "astgenne",
+      "name": "Astgenne",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhine Lab",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Chain",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Karlan Trade",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Duelist",
+        "nationality": "Kjerag",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ayerscarpe",
+      "name": "Ayerscarpe",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Lord",
+        "nationality": "Rim Billiton",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "bagpipe",
+      "name": "Bagpipe",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "6 estrelas",
+        "class": "Vanguard",
+        "subclass": "Charger",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "bassline",
+      "name": "Bassline",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Leithanien",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Guardian",
+        "nationality": "Leithanien",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "beagle",
+      "name": "Beagle",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A1",
+        "rarity": "3 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "beanstalk",
+      "name": "Beanstalk",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "4 estrelas",
+        "class": "Vanguard",
+        "subclass": "Tactician",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "beehunter",
+      "name": "Beehunter",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Ursus",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Fighter",
+        "nationality": "Ursus",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "beeswax",
+      "name": "Beeswax",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sargon",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Phalanx",
+        "nationality": "Sargon",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "bena",
+      "name": "Bena",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Dollkeeper",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "bibeak",
+      "name": "Bibeak",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sami",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Swordmaster",
+        "nationality": "Sami",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "bison",
+      "name": "Bison",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Lungmen",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Lungmen",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "blacknight",
+      "name": "Blacknight",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Tactician",
+        "nationality": "Rim Billiton",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "blaze",
+      "name": "Blaze",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Elite Op",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Centurion",
+        "nationality": "Desconhecido",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "blemishine",
+      "name": "Blemishine",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Kazimierz",
+        "rarity": "6 estrelas",
+        "class": "Defender",
+        "subclass": "Guardian",
+        "nationality": "Kazimierz",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "blitz",
+      "name": "Blitz",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Team Rainbow",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Sentry Protector",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "blue-poison",
+      "name": "Blue Poison",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Iberia",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "bobbing",
+      "name": "Bobbing",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Columbia",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Ritualist",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "breeze",
+      "name": "Breeze",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Medic",
+        "subclass": "Multi-target",
+        "nationality": "Victoria",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "broca",
+      "name": "Broca",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Chiave's Gang",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Centurion",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "bryophyta",
+      "name": "Bryophyta",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Siesta",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Instructor",
+        "nationality": "Siesta",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "bubble",
+      "name": "Bubble",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sargon",
+        "rarity": "4 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Sargon",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "cantabile",
+      "name": "Cantabile",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Agent",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "caper",
+      "name": "Caper",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Bolívar",
+        "rarity": "4 estrelas",
+        "class": "Sniper",
+        "subclass": "Loopshooter",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "cardigan",
+      "name": "Cardigan",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A4",
+        "rarity": "3 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Leithanien",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "carnelian",
+      "name": "Carnelian",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Leithanien",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Phalanx",
+        "nationality": "Sargon",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "castle-3",
+      "name": "Castle-3",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Robot",
+        "faction": "Rhodes Island",
+        "rarity": "1 estrela",
+        "class": "Guard",
+        "subclass": "Dreadnought",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "catapult",
+      "name": "Catapult",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A6",
+        "rarity": "3 estrelas",
+        "class": "Sniper",
+        "subclass": "Artilleryman",
+        "nationality": "Kazimierz",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "catherine",
+      "name": "Catherine",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Artificer",
+        "nationality": "Victoria",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "cement",
+      "name": "Cement",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Duelist",
+        "nationality": "Rim Billiton",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "ceobe",
+      "name": "Ceobe",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ceylon",
+      "name": "Ceylon",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Siesta",
+        "rarity": "5 estrelas",
+        "class": "Medic",
+        "subclass": "Therapist",
+        "nationality": "Siesta",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "chen",
+      "name": "Ch'en",
+      "aliases": [
+        "Chen"
+      ],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Lungmen Guard Department",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Swordmaster",
+        "nationality": "Lungmen",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "chestnut",
+      "name": "Chestnut",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Medic",
+        "subclass": "Wandering",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "chiave",
+      "name": "Chiave",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Chiave's Gang",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Pioneer",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "chilchuck",
+      "name": "Chilchuck",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Laios's Party",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Agent",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "chongyue",
+      "name": "Chongyue",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Sui",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Fighter",
+        "nationality": "Yan",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "civilight-eterna",
+      "name": "Civilight Eterna",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "6 estrelas",
+        "class": "Supporter",
+        "subclass": "Bard",
+        "nationality": "Kazdel",
+        "infection_status": "Desconhecido"
+      }
+    },
+    {
+      "id": "click",
+      "name": "Click",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Caster",
+        "subclass": "Mech-Accord",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "cliffheart",
+      "name": "Cliffheart",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Karlan Trade",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Hookmaster",
+        "nationality": "Kjerag",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "coldshot",
+      "name": "Coldshot",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Hunter",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "contrail",
+      "name": "Contrail",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "4 estrelas",
+        "class": "Specialist",
+        "subclass": "Skyranger",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "conviction",
+      "name": "Conviction",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Conviction",
+        "faction": "Minos",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Dreadnought",
+        "nationality": "Minos",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "corroserum",
+      "name": "Corroserum",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Columbia",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Blast",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "courier",
+      "name": "Courier",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Karlan Trade",
+        "rarity": "4 estrelas",
+        "class": "Vanguard",
+        "subclass": "Pioneer",
+        "nationality": "Kjerag",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "croissant",
+      "name": "Croissant",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Penguins Logistics",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Minos",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "crownslayer",
+      "name": "Crownslayer",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Executor",
+        "nationality": "Ursus",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "cuora",
+      "name": "Cuora",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "4 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Desconhecido",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "cutter",
+      "name": "Cutter",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Swordmaster",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "czerny",
+      "name": "Czerny",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Leithanien",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Arts Protector",
+        "nationality": "Leithanien",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "dagda",
+      "name": "Dagda",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Glasgow",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Fighter",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "deepcolor",
+      "name": "Deepcolor",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Aegir",
+        "rarity": "4 estrelas",
+        "class": "Supporter",
+        "subclass": "Summoner",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "degenbrecher",
+      "name": "Degenbrecher",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Karlan Trade",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Swordmaster",
+        "nationality": "Leithanien",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "delphine",
+      "name": "Delphine",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Mystic",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "diamante",
+      "name": "Diamante",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Leithanien",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Primal",
+        "nationality": "Leithanien",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "dobermann",
+      "name": "Dobermann",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Instructor",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "doc",
+      "name": "Doc",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Team Rainbow",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Instructor",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "dorothy",
+      "name": "Dorothy",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhine Lab",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Trapmaster",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "dur-nar",
+      "name": "Dur-nar",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Defender",
+        "subclass": "Arts Protector",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "durin",
+      "name": "Durin",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op A4",
+        "rarity": "2 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "dusk",
+      "name": "Dusk",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sui",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Splash",
+        "nationality": "Yan",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "earthspirit",
+      "name": "Earthspirit",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Leithanien",
+        "rarity": "4 estrelas",
+        "class": "Supporter",
+        "subclass": "Decel Binder",
+        "nationality": "Leithanien",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ebenholz",
+      "name": "Ebenholz",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Leithanien",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Mystic",
+        "nationality": "Leithanien",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ela",
+      "name": "Ela",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Team Rainbow",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Trapmaster",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "elysium",
+      "name": "Elysium",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Standard Bearer",
+        "nationality": "Iberia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "enforcer",
+      "name": "Enforcer",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Laterano",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Push Stroker",
+        "nationality": "Laterano",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "erato",
+      "name": "Erato",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Minos",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Besieger",
+        "nationality": "Minos",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "estelle",
+      "name": "Estelle",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sargon",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Centurion",
+        "nationality": "Desconhecido",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ethan",
+      "name": "Ethan",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Specialist",
+        "subclass": "Ambusher",
+        "nationality": "Desconhecido",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "eunectes",
+      "name": "Eunectes",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sargon",
+        "rarity": "6 estrelas",
+        "class": "Defender",
+        "subclass": "Duelist",
+        "nationality": "Sargon",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "executor",
+      "name": "Executor",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Laterano",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Spreadshooter",
+        "nationality": "Laterano",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "exusiai",
+      "name": "Exusiai",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Penguins Logistics",
+        "rarity": "6 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Laterano",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "eyjafjalla",
+      "name": "Eyjafjalla",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Leithanien",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Leithanien",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "fang",
+      "name": "Fang",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A1",
+        "rarity": "3 estrelas",
+        "class": "Vanguard",
+        "subclass": "Pioneer",
+        "nationality": "Kazimierz",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "fartooth",
+      "name": "Fartooth",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Pinus Sylvestris",
+        "rarity": "6 estrelas",
+        "class": "Sniper",
+        "subclass": "Deadeye",
+        "nationality": "Kazimierz",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "feater",
+      "name": "FEater",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Lungmen",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Push Stroker",
+        "nationality": "Yan",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "fiammetta",
+      "name": "Fiammetta",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Laterano",
+        "rarity": "6 estrelas",
+        "class": "Sniper",
+        "subclass": "Artilleryman",
+        "nationality": "Laterano",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "figurino",
+      "name": "Figurino",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Siracusa",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Merchant",
+        "nationality": "Siracusa",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "firewatch",
+      "name": "Firewatch",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Deadeye",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "firewhistle",
+      "name": "Firewhistle",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Fortress",
+        "nationality": "Rim Billiton",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "flamebringer",
+      "name": "Flamebringer",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Dreadnought",
+        "nationality": "Kazdel",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "flametail",
+      "name": "Flametail",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Pinus Sylvestris",
+        "rarity": "6 estrelas",
+        "class": "Vanguard",
+        "subclass": "Pioneer",
+        "nationality": "Kazimierz",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "flint",
+      "name": "Flint",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sargon",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Fighter",
+        "nationality": "Sargon",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "folinic",
+      "name": "Folinic",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Medic",
+        "subclass": "Medic",
+        "nationality": "Ursus",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "franka",
+      "name": "Franka",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Blacksteel",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Dreadnought",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "friston-3",
+      "name": "Friston-3",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Robot",
+        "faction": "Rhodes Island",
+        "rarity": "1 estrela",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Rhodes Island",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "frost",
+      "name": "Frost",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Team Rainbow",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Trapmaster",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "frostleaf",
+      "name": "Frostleaf",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Lord",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "fuze",
+      "name": "Fuze",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Team Rainbow",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Centurion",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "gavial",
+      "name": "Gavial",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Medic",
+        "subclass": "Medic",
+        "nationality": "Sargon",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "gitano",
+      "name": "Gitano",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sami",
+        "rarity": "4 estrelas",
+        "class": "Caster",
+        "subclass": "Splash",
+        "nationality": "Sami",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "gladiia",
+      "name": "Gladiia",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Abyssal Hunters",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Hookmaster",
+        "nationality": "Aegir",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "glaucus",
+      "name": "Glaucus",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Iberia",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Decel Binder",
+        "nationality": "Aegir",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "gnosis",
+      "name": "Gnosis",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Karlan Trade",
+        "rarity": "6 estrelas",
+        "class": "Supporter",
+        "subclass": "Hexer",
+        "nationality": "Kjerag",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "goldenglow",
+      "name": "Goldenglow",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Mech-Accord",
+        "nationality": "Victoria",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "grain-buds",
+      "name": "Grain Buds",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Yan",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Decel Binder",
+        "nationality": "Yan",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "grani",
+      "name": "Grani",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Charger",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "gravel",
+      "name": "Gravel",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Kazimierz",
+        "rarity": "4 estrelas",
+        "class": "Specialist",
+        "subclass": "Executor",
+        "nationality": "Kazimierz",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "greythroat",
+      "name": "GreyThroat",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "greyy",
+      "name": "Greyy",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Bolívar",
+        "rarity": "4 estrelas",
+        "class": "Caster",
+        "subclass": "Splash",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "gummy",
+      "name": "Gummy",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Ursus Student Self-Governing Group",
+        "rarity": "4 estrelas",
+        "class": "Defender",
+        "subclass": "Guardian",
+        "nationality": "Ursus",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "harmonie",
+      "name": "Harmonie",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Tara",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Mystic",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "harold",
+      "name": "Harold",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Medic",
+        "subclass": "Wandering",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "haze",
+      "name": "Haze",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "4 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Victoria",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "heavyrain",
+      "name": "Heavyrain",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Sargon",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "heidi",
+      "name": "Heidi",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Bard",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "hellagur",
+      "name": "Hellagur",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Ursus",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Soloblade",
+        "nationality": "Ursus",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "hibiscus",
+      "name": "Hibiscus",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A1",
+        "rarity": "3 estrelas",
+        "class": "Medic",
+        "subclass": "Medic",
+        "nationality": "Victoria",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "highmore",
+      "name": "Highmore",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Iberia",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Reaper",
+        "nationality": "Aegir",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "hoolheyak",
+      "name": "Ho'olheyak",
+      "aliases": [
+        "Hoolheyak"
+      ],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "hoederer",
+      "name": "Hoederer",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Babel",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Crusher",
+        "nationality": "Kazdel",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "honeyberry",
+      "name": "Honeyberry",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Medic",
+        "subclass": "Wandering",
+        "nationality": "Rim Billiton",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "horn",
+      "name": "Horn",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "6 estrelas",
+        "class": "Defender",
+        "subclass": "Fortress",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "hoshiguma",
+      "name": "Hoshiguma",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Lungmen Guard Department",
+        "rarity": "6 estrelas",
+        "class": "Defender",
+        "subclass": "Protector",
+        "nationality": "Higashi",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "humus",
+      "name": "Humus",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rhodes Island",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Reaper",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "hung",
+      "name": "Hung",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Lee's Detective Agency",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Guardian",
+        "nationality": "Lungmen",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "iana",
+      "name": "Iana",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Team Rainbow",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Trapmaster",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "ifrit",
+      "name": "Ifrit",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhine Lab",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Blast",
+        "nationality": "Desconhecido",
+        "infection_status": "Desconhecido"
+      }
+    },
+    {
+      "id": "indigo",
+      "name": "Indigo",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Iberia",
+        "rarity": "4 estrelas",
+        "class": "Caster",
+        "subclass": "Mystic",
+        "nationality": "Iberia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "indra",
+      "name": "Indra",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Glasgow",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Fighter",
+        "nationality": "Desconhecido",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "ines",
+      "name": "Ines",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Babel",
+        "rarity": "6 estrelas",
+        "class": "Vanguard",
+        "subclass": "Agent",
+        "nationality": "Kazdel",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "insider",
+      "name": "Insider",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Laterano",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Laterano",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "irene",
+      "name": "Irene",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Iberia",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Swordmaster",
+        "nationality": "Iberia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "iris",
+      "name": "Iris",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Victoria",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Mystic",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "istina",
+      "name": "Istina",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Ursus Student Self-Governing Group",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Decel Binder",
+        "nationality": "Ursus",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "jackie",
+      "name": "Jackie",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Fighter",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "jaye",
+      "name": "Jaye",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Lungmen",
+        "rarity": "4 estrelas",
+        "class": "Specialist",
+        "subclass": "Merchant",
+        "nationality": "Lungmen",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "jessica",
+      "name": "Jessica",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Blacksteel",
+        "rarity": "4 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Victoria",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "jieyun",
+      "name": "Jieyun",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Yan",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Artilleryman",
+        "nationality": "Yan",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "justice-knight",
+      "name": "Justice Knight",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Robot",
+        "faction": "Pinus Sylvestris",
+        "rarity": "1 estrela",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "kafka",
+      "name": "Kafka",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Columbia",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Executor",
+        "nationality": "Columbia",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "kaltsit",
+      "name": "Kal'tsit",
+      "aliases": [
+        "Kaltsit"
+      ],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Rhodes Island",
+        "rarity": "6 estrelas",
+        "class": "Medic",
+        "subclass": "Medic",
+        "nationality": "Rhodes Island",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "kazemaru",
+      "name": "Kazemaru",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Higashi",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Dollkeeper",
+        "nationality": "Higashi",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "kestrel",
+      "name": "Kestrel",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sargon",
+        "rarity": "5 estrelas",
+        "class": "Vanguard",
+        "subclass": "Pioneer",
+        "nationality": "Sargon",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "kirara",
+      "name": "Kirara",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Higashi",
+        "rarity": "5 estrelas",
+        "class": "Specialist",
+        "subclass": "Ambusher",
+        "nationality": "Higashi",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "kjera",
+      "name": "Kjera",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Karlan Trade",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Mech-Accord",
+        "nationality": "Kjerag",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "kroos",
+      "name": "Kroos",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A1",
+        "rarity": "3 estrelas",
+        "class": "Sniper",
+        "subclass": "Marksman",
+        "nationality": "Rim Billiton",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "la-pluma",
+      "name": "La Pluma",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Bolívar",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Reaper",
+        "nationality": "Bolívar",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "laios",
+      "name": "Laios",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Laios's Party",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Dreadnought",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "lancet-2",
+      "name": "Lancet-2",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Robot",
+        "faction": "Rhodes Island",
+        "rarity": "1 estrela",
+        "class": "Medic",
+        "subclass": "Medic",
+        "nationality": "Columbia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "lappland",
+      "name": "Lappland",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Siracusa",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Lord",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "lava",
+      "name": "Lava",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Op Reserve A1",
+        "rarity": "3 estrelas",
+        "class": "Caster",
+        "subclass": "Splash",
+        "nationality": "Victoria",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "lee",
+      "name": "Lee",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Lee's Detective Agency",
+        "rarity": "6 estrelas",
+        "class": "Specialist",
+        "subclass": "Merchant",
+        "nationality": "Yan",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "leizi",
+      "name": "Leizi",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Yan",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Chain",
+        "nationality": "Yan",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "leonhardt",
+      "name": "Leonhardt",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Rim Billiton",
+        "rarity": "5 estrelas",
+        "class": "Caster",
+        "subclass": "Splash",
+        "nationality": "Rim Billiton",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "lessing",
+      "name": "Lessing",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Leithanien",
+        "rarity": "6 estrelas",
+        "class": "Guard",
+        "subclass": "Dreadnought",
+        "nationality": "Leithanien",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "leto",
+      "name": "Leto",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Ursus Student Self-Governing Group",
+        "rarity": "5 estrelas",
+        "class": "Guard",
+        "subclass": "Lord",
+        "nationality": "Ursus",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "lin",
+      "name": "Lin",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Lungmen",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Phalanx",
+        "nationality": "Lungmen",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "ling",
+      "name": "Ling",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Sui",
+        "rarity": "6 estrelas",
+        "class": "Supporter",
+        "subclass": "Summoner",
+        "nationality": "Yan",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "liskarm",
+      "name": "Liskarm",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Blacksteel",
+        "rarity": "5 estrelas",
+        "class": "Defender",
+        "subclass": "Sentry Protector",
+        "nationality": "Vouivre",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "logos",
+      "name": "Logos",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Elite Op",
+        "rarity": "6 estrelas",
+        "class": "Caster",
+        "subclass": "Core",
+        "nationality": "Kazdel",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "lucilla",
+      "name": "Lucilla",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Aegir",
+        "rarity": "5 estrelas",
+        "class": "Supporter",
+        "subclass": "Hexer",
+        "nationality": "Aegir",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "lumen",
+      "name": "Lumen",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Iberia",
+        "rarity": "6 estrelas",
+        "class": "Medic",
+        "subclass": "Therapist",
+        "nationality": "Iberia",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "lunacub",
+      "name": "Lunacub",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Siracusa",
+        "rarity": "5 estrelas",
+        "class": "Sniper",
+        "subclass": "Deadeye",
+        "nationality": "Siracusa",
+        "infection_status": "Infectado"
+      }
+    },
+    {
+      "id": "luo-xiaohei",
+      "name": "Luo Xiaohei",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Homem",
+        "faction": "Yan",
+        "rarity": "4 estrelas",
+        "class": "Guard",
+        "subclass": "Lord",
+        "nationality": "Desconhecido",
+        "infection_status": "Não Infectado"
+      }
+    },
+    {
+      "id": "lutonada",
+      "name": "Lutonada",
+      "aliases": [],
+      "available": true,
+      "attributes": {
+        "gender": "Mulher",
+        "faction": "Bolívar",
+        "rarity": "4 estrelas",
+        "class": "Defender",
+        "subclass": "Juggernaut",
+        "nationality": "Bolívar",
+        "infection_status": "Infectado"
+      }
+    }
+  ]
+}

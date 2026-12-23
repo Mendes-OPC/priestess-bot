@@ -1,0 +1,150 @@
+"""Handler HTTP: assinatura, PING, roteamento e tradução de erros (chave gerada no teste)."""
+
+import base64
+import json
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from nacl.signing import SigningKey
+
+from priestess.adapters.discord.signature import SignatureVerifier
+from priestess.application.arkdle import ArkdleService
+from priestess.domain.arkdle import ArkdleSession, Operator, OperatorCatalog, Participation
+from priestess.domain.calendar import closes_at
+from priestess.domain.errors import InfrastructureError
+from priestess.handlers.commands import ROUTES, registration_payload
+from priestess.handlers.http import TRY_AGAIN, InteractionApp
+from priestess.handlers.interaction import EPHEMERAL
+
+NOW = datetime(2026, 12, 22, 16, 0, tzinfo=UTC)
+DAY = date(2026, 12, 22)
+ATTRS = {"gender": "Mulher", "faction": "Lungmen", "class": "Guard"}
+CHEN = Operator("chen", "Ch'en", ATTRS, aliases=("Chen",))
+CATALOG = OperatorCatalog([CHEN, Operator("amiya", "Amiya", ATTRS)])
+KEY = SigningKey.generate()
+
+
+class Clock:
+    def now(self):
+        return NOW
+
+
+class Catalog:
+    def get(self):
+        return CATALOG
+
+
+class Repo:
+    def __init__(self, fail=False):
+        self.fail = fail
+        self.players: dict[str, Participation] = {}
+        self.session = ArkdleSession("g", DAY, CHEN, closes_at(DAY), "s1").activate()
+
+    def get_session(self, guild_id, day):
+        if self.fail:
+            raise InfrastructureError("DynamoDB fora")
+        return self.session
+
+    def get_participation(self, guild_id, day, user_id):
+        return self.players.get(user_id)
+
+    def save_guess(self, session, before, outcome, display_name, now):
+        self.players[outcome.participation.user_id] = outcome.participation
+
+
+def app(repo=None):
+    service = ArkdleService(repo or Repo(), Catalog(), Clock())
+    verifier = SignatureVerifier(KEY.verify_key.encode().hex())
+    return InteractionApp(verifier, service, Clock())
+
+
+def event(payload, *, key=KEY, ts=None, b64=False):
+    body = json.dumps(payload).encode()
+    ts = str(int((ts or NOW).timestamp()))
+    sig = key.sign(ts.encode() + body).signature.hex()
+    return {
+        "headers": {"X-Signature-Ed25519": sig, "X-Signature-Timestamp": ts},
+        "body": base64.b64encode(body).decode() if b64 else body.decode(),
+        "isBase64Encoded": b64,
+    }
+
+
+def command(sub, guild="g", **options):
+    return {
+        "type": 2,
+        "guild_id": guild,
+        "member": {"user": {"id": "u1", "username": "doutor"}, "nick": None},
+        "data": {
+            "name": "arkdle",
+            "options": [
+                {
+                    "type": 1,
+                    "name": sub,
+                    "options": [{"type": 3, "name": k, "value": v} for k, v in options.items()],
+                }
+            ],
+        },
+    }
+
+
+def reply(resp):
+    assert resp["statusCode"] == 200
+    data = json.loads(resp["body"])["data"]
+    assert data["flags"] == EPHEMERAL and data["allowed_mentions"] == {"parse": []}
+    return data["content"]
+
+
+def test_ping_responde_pong():
+    resp = app().handle(event({"type": 1}))
+    assert resp["statusCode"] == 200 and json.loads(resp["body"]) == {"type": 1}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        lambda e: e | {"body": e["body"].replace("1", "2")},  # corpo alterado
+        lambda e: e | {"headers": {}},  # sem assinatura
+    ],
+)
+def test_assinatura_invalida_e_401(bad):
+    assert app().handle(bad(event({"type": 1})))["statusCode"] == 401
+
+
+def test_chave_errada_e_401():
+    assert app().handle(event({"type": 1}, key=SigningKey.generate()))["statusCode"] == 401
+
+
+def test_timestamp_antigo_e_401():
+    old = NOW - timedelta(minutes=10)
+    assert app().handle(event({"type": 1}, ts=old))["statusCode"] == 401
+
+
+def test_corpo_em_base64_e_aceito():
+    assert app().handle(event({"type": 1}, b64=True))["statusCode"] == 200
+
+
+def test_palpite_certo_responde_em_privado():
+    assert "Acertou" in reply(app().handle(event(command("palpite", operador="chen"))))
+
+
+def test_palpite_errado_mostra_a_proxima_dica():
+    content = reply(app().handle(event(command("palpite", operador="Amiya"))))
+    assert "Errou" in content and "**Facção:** Lungmen" in content
+
+
+def test_erro_de_regra_vira_mensagem_para_o_jogador():
+    content = reply(app().handle(event(command("palpite", operador="Ninguém"))))
+    assert content == "Operador desconhecido: 'Ninguém'."
+
+
+def test_falha_de_infraestrutura_vira_mensagem_generica():
+    assert reply(app(Repo(fail=True)).handle(event(command("dicas")))) == TRY_AGAIN
+
+
+def test_comando_fora_de_servidor():
+    assert "servidor" in reply(app().handle(event(command("dicas", guild=None))))
+
+
+def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
+    registered = {(c["name"], o["name"]) for c in registration_payload() for o in c["options"]}
+    assert registered == set(ROUTES) == {("arkdle", "palpite"), ("arkdle", "dicas")}
