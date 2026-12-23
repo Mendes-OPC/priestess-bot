@@ -1,35 +1,103 @@
 # Priestess Bot
 
-Bot de jogos para Discord (tema Arknights): Arkdle, Guess Who e Musiquiz.
-Arquitetura serverless na AWS (API Gateway, Lambda, DynamoDB, S3, EventBridge).
+Bot de jogos para Discord com tema Arknights. Rodadas diárias por servidor, temporadas e ranking, numa
+arquitetura serverless na AWS.
 
-Documentação de arquitetura: `docs/` (ver o Documento de Arquitetura).
+É uma reescrita do zero de um bot antigo, que perdia pontos sob concorrência e misturava regras,
+banco e Discord no mesmo código. O foco aqui é **correção sob concorrência**, **custo perto de zero** em
+baixo uso e **código testável sem AWS nem Discord**.
 
-## Desenvolvimento
+| Jogo | Situação |
+|---|---|
+| **Arkdle**: adivinhe o operador do dia com dicas progressivas | Em produção |
+| Guess Who | Próximo ciclo |
+| Musiquiz | Próximo ciclo |
 
-```bash
-python -m venv .venv && source .venv/bin/activate
+![Arquitetura: o palpite responde na hora; o que depende do Discord roda na Lambda agendada](docs/arquitetura.png)
+
+## Como funciona
+
+- **Interações por HTTP, sem conexão persistente.** O Discord entrega cada comando assinado ao API
+  Gateway, e a Lambda HTTP confere a assinatura Ed25519 e responde em menos de 3 segundos, tocando só o
+  DynamoDB e o S3.
+- **O que depende do Discord sai do caminho da interação.** Publicar a rodada, criar canais e montar o
+  ranking (que confirma quem ainda é membro) rodam na Lambda agendada, disparada pelo EventBridge
+  Scheduler às 12h e às 22h (fuso de São Paulo) ou pela Lambda HTTP de forma assíncrona.
+- **Uma tabela DynamoDB, sem Scan.** Cada palpite é uma única transação condicional: verifica se a
+  rodada está aberta e no prazo, grava a participação e atualiza os placares do jogo e geral. Dois
+  acertos simultâneos do mesmo jogador geram uma pontuação só, o bug que existia no bot antigo.
+- **Ranking por índice.** A chave de ordenação do GSI já embute os desempates (maior pontuação, quem
+  chegou primeiro, menor ID), então o top 10 é uma Query e a paginação usa a própria chave como cursor.
+- **Falhas visíveis.** As falhas do agendador caem em duas filas SQS, uma para falha de entrega e outra
+  para falha de execução, cada uma com alarme. Todo o processamento é idempotente, então reprocessar é
+  seguro.
+
+## Decisões principais
+
+| Decisão | Por quê |
+|---|---|
+| HTTP Interactions em vez do Gateway do Discord | Nada ligado 24 h: paga-se por interação |
+| Monólito modular com duas Lambdas | Perfis opostos (3 s × minutos) num só pacote e num só código |
+| DynamoDB em tabela única | Padrões de acesso conhecidos, transações e custo sob demanda |
+| Snapshot do operador na sessão | Editar o catálogo não muda a resposta de uma rodada em andamento |
+| Falhas do agendador em duas camadas | O Scheduler só sabe se entregou; quem retenta a execução é a Lambda |
+| AWS CDK em Python | A infraestrutura na mesma linguagem e no mesmo repositório do código |
+
+Cada decisão tem um ADR com contexto, alternativas e consequências no Documento de Arquitetura.
+
+## Código
+
+```text
+src/priestess/
+  domain/        regras puras: pontuação, sorteio, temporadas (sem AWS, sem Discord)
+  application/   casos de uso: palpite, rodadas, setup da Guild, ranking
+  ports/         interfaces que os casos de uso usam
+  adapters/      DynamoDB, S3, Discord (assinatura e REST), invocação assíncrona
+  handlers/      pontos de entrada das Lambdas, catálogo de comandos e composição
+infra/           stack CDK
+catalogs/        catálogo do Arkdle (178 operadores)
+tools/           build do pacote, registro de comandos, temporadas
+tests/           unitários e integração (moto)
+```
+
+A regra de dependência `handlers -> application -> domain` é verificada por
+`tests/unit/test_architecture.py`: o domínio não importa boto3, Discord nem HTTP. Erros de regra
+(`DomainError`) e de infraestrutura (`InfrastructureError`) são separados, e uma falha do banco nunca
+vira "rodada não encontrada".
+
+## Testes
+
+130 testes, rodados no CI a cada push:
+
+- **Domínio e casos de uso** com fakes em memória.
+- **Repositórios** contra o DynamoDB e o S3 do [moto](https://github.com/getmoto/moto), nunca contra
+  recursos reais.
+- **Concorrência:** duas escritas a partir da mesma leitura, em que só a primeira pode valer. Os testes
+  falham se as condições da transação forem removidas.
+- **Contrato com o Discord:** interações assinadas com uma chave gerada no teste.
+
+```powershell
 pip install -r requirements-dev.txt
 ruff check .
 pytest -q
 ```
 
-## Estrutura
+## Deploy
 
-```
-src/priestess/
-  domain/        regras puras (sem AWS, sem Discord)
-  application/   casos de uso
-  ports/         interfaces
-  adapters/      DynamoDB, S3, Discord
-  handlers/      pontos de entrada das Lambdas (HTTP e agendada)
-infra/           infraestrutura como código
-tools/           scripts offline
-tests/
+Pré-requisitos: conta AWS com o CDK em bootstrap e, no SSM Parameter Store, a chave pública
+(`/priestess/discord/public-key`), o ID da aplicação (`/priestess/discord/application-id`) e o token do
+bot (`/priestess/discord/bot-token`, SecureString). Nenhum segredo fica em arquivo.
+
+```powershell
+python tools/build_lambda.py
+cd infra; cdk deploy
 ```
 
-Regra de dependência: `handlers -> application -> domain`. Protegida por `tests/unit/test_architecture.py`.
+Depois: enviar `catalogs/arkdle/operators.json` ao bucket, colar a URL de saída no Discord Developer
+Portal, registrar os comandos (`tools/register_commands.py`) e cadastrar uma temporada
+(`tools/create_season.py`).
 
-## Segredos
+## Custo
 
-Nunca versionar tokens. Segredos vão no SSM Parameter Store; o `.gitignore` bloqueia `.env`.
+Com 100 servidores ativos, a estimativa fica em torno de US$ 1 por mês. O custo acompanha o uso:
+sem jogadores, fica perto de zero.

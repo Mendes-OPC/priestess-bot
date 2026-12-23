@@ -38,7 +38,8 @@ class InteractionApp:
         self._services = services
         self._clock = clock
 
-    def handle(self, event: dict[str, Any]) -> dict[str, Any]:
+    def handle(self, event: dict[str, Any], request_id: str = "") -> dict[str, Any]:
+        """request_id (o da Lambda) é o correlation id: vai no log e na mensagem de erro."""
         headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
         body = event.get("body") or ""
         raw = base64.b64decode(body) if event.get("isBase64Encoded") else body.encode()
@@ -56,9 +57,9 @@ class InteractionApp:
             return _http(200, {"type": PONG})
         if payload.get("type") not in (APPLICATION_COMMAND, MESSAGE_COMPONENT):
             return _http(400, {"error": "tipo de interação não suportado"})
-        return _http(200, self._dispatch(payload))
+        return _http(200, self._dispatch(payload, request_id))
 
-    def _dispatch(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _dispatch(self, payload: dict[str, Any], request_id: str) -> dict[str, Any]:
         interaction = parse(payload)
         if interaction.type == MESSAGE_COMPONENT:
             name = interaction.custom_id.split(":", 1)[0]
@@ -66,7 +67,7 @@ class InteractionApp:
         else:
             name = "/".join(filter(None, (interaction.command, interaction.subcommand)))
             handler = ROUTES.get((interaction.command, interaction.subcommand or ""))
-        log = {"command": name, "guild_id": interaction.guild_id}
+        log = {"command": name, "guild_id": interaction.guild_id, "request_id": request_id}
         if handler is None:
             logger.warning(json.dumps({**log, "result": "unknown_command"}))
             return private_message("Comando desconhecido. Ele pode ter sido removido.")
@@ -79,7 +80,7 @@ class InteractionApp:
             return private_message(str(exc))
         except InfrastructureError:
             logger.exception(json.dumps({**log, "result": "infrastructure_error"}))
-            return private_message(TRY_AGAIN)
+            return private_message(f"{TRY_AGAIN} Código: `{request_id[:8] or '-'}`.")
         logger.info(json.dumps({**log, "result": "ok"}))
         return response
 
@@ -102,4 +103,4 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         from priestess.handlers.wiring import build_interaction_app
 
         _app = build_interaction_app()
-    return _app.handle(event)
+    return _app.handle(event, getattr(context, "aws_request_id", ""))

@@ -22,7 +22,8 @@ justificáveis em entrevista.
 ## Decisões aceitas
 
 - ADR-002: monólito modular, duas Lambdas (HTTP e agendada) a partir do mesmo pacote.
-- ADR-006: AWS CDK em Python (`infra/`). Bootstrap feito em `sa-east-1`. Stack `PriestessBot` no ar desde 23/12.
+- ADR-006: AWS CDK em Python (`infra/`). Bootstrap feito em `sa-east-1`. Stack `PriestessBot` no ar desde
+  23/12.
 - ADR-007: falhas do agendador em duas camadas (RetryPolicy/DLQ no Scheduler e destino OnFailure na
   Lambda), duas filas SQS com alarme, reprocessamento manual. Idade máxima curta na abertura.
 - Python 3.12; segredos no SSM Parameter Store (SecureString), nunca em arquivo.
@@ -62,9 +63,10 @@ semana 2.
 5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB. **Feito** em 23/12:
    stack `PriestessBot` em sa-east-1, comandos registrados no servidor de teste e `/arkdle` testado no
    Discord. Até o Dia 6 a rodada é aberta com `tools/open_round.py`.
-6. Agendador, DLQs, alarmes, temporada e `/ranking`. **Código pronto** em 23/12 (`application/rounds.py`,
-   `setup.py`, `ranking.py`, `handlers/scheduled.py`, documento v0.4); falta o deploy. Pendentes:
+6. Agendador, DLQs, alarmes, temporada e `/ranking`. **Feito** em 23/12 (`application/rounds.py`,
+   `setup.py`, `ranking.py`, `handlers/scheduled.py`); no ar, temporada `beta-2026-12`. Pendentes:
    `/temporada criar` com agendamento de fim, webhook de instalação e detecção de bot removido.
-7. Diagrama, custos, revisão do documento, README.
+7. Diagrama, custos, revisão do documento, README. **Feito** em 23/12 (documento v0.5, `README.md`,
+   `docs/arquitetura.png`). Em aberto no documento: autor e posição sobre direitos autorais.
 
 Regra: uma seção do documento só fecha depois que o código correspondente existir.

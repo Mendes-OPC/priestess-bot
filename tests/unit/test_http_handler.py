@@ -148,8 +148,9 @@ def test_erro_de_regra_vira_mensagem_para_o_jogador():
     assert content == "Operador desconhecido: 'Ninguém'."
 
 
-def test_falha_de_infraestrutura_vira_mensagem_generica():
-    assert reply(app(Repo(fail=True)).handle(event(command("dicas")))) == TRY_AGAIN
+def test_falha_de_infraestrutura_vira_mensagem_generica_com_correlation_id():
+    resp = app(Repo(fail=True)).handle(event(command("dicas")), request_id="abcd1234-5678")
+    assert reply(resp) == f"{TRY_AGAIN} Código: `abcd1234`."
 
 
 def test_comando_fora_de_servidor():
