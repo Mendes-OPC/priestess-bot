@@ -1,7 +1,9 @@
-"""Lambda HTTP: recebe as interações do Discord pelo API Gateway (seção 6.1 da arquitetura).
+"""Lambda HTTP: recebe as chamadas do Discord pelo API Gateway (seções 6.1 e 6.3).
 
-Ordem: assinatura -> PING -> roteamento pelo catálogo de comandos -> resposta privada.
-Erros de regra viram mensagem para o jogador; falha de dependência vira mensagem genérica e log.
+- /interactions: assinatura -> PING -> roteamento pelo catálogo de comandos -> resposta privada.
+  Erros de regra viram mensagem para o jogador; falha de dependência vira mensagem genérica e log.
+- /events: webhook events, com a mesma assinatura. A instalação do bot num servidor dispara o
+  setup assíncrono. A resposta é sempre 204, sem corpo, como o Discord exige.
 """
 
 import base64
@@ -27,6 +29,10 @@ logger.setLevel(logging.INFO)
 
 TRY_AGAIN = "⚠️ Não consegui registrar agora. Tente de novo em alguns segundos."
 OWNER_ONLY = "Só o proprietário do bot pode usar este comando."
+
+EVENTS_PATH = "/events"
+WEBHOOK_EVENT = 1  # o tipo 0 é o PING do webhook
+GUILD_INSTALL = 0  # integration_type 0 = instalação em servidor (1 = instalação de usuário)
 
 
 class Verifier(Protocol):
@@ -55,11 +61,33 @@ class InteractionApp:
             return _http(401, {"error": "assinatura inválida"})
 
         payload = json.loads(raw)
+        if event.get("rawPath", "").endswith(EVENTS_PATH):
+            return self._webhook_event(payload, request_id)
         if payload.get("type") == PING:
             return _http(200, {"type": PONG})
         if payload.get("type") not in (APPLICATION_COMMAND, MESSAGE_COMPONENT):
             return _http(400, {"error": "tipo de interação não suportado"})
         return _http(200, self._dispatch(payload, request_id))
+
+    def _webhook_event(self, payload: dict[str, Any], request_id: str) -> dict[str, Any]:
+        body = payload.get("event") or {}
+        data = body.get("data") or {}
+        guild_id = str((data.get("guild") or {}).get("id", ""))
+        log = {"event": body.get("type"), "guild_id": guild_id, "request_id": request_id}
+        if (
+            payload.get("type") == WEBHOOK_EVENT
+            and body.get("type") == "APPLICATION_AUTHORIZED"
+            and data.get("integration_type") == GUILD_INSTALL
+            and guild_id
+        ):
+            try:
+                submitted = self._services.installs.installed(guild_id)
+            except InfrastructureError:
+                # Nem a Guild foi gravada: erro para o Discord saber que a entrega falhou.
+                logger.exception(json.dumps({**log, "result": "infrastructure_error"}))
+                return _http(500, {"error": "falha temporária"})
+            logger.info(json.dumps({**log, "result": "installed", "setup_now": submitted}))
+        return {"statusCode": 204, "body": ""}
 
     def _dispatch(self, payload: dict[str, Any], request_id: str) -> dict[str, Any]:
         interaction = parse(payload)

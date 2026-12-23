@@ -18,6 +18,7 @@ from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog
 from priestess.adapters.system_clock import SystemClock
 from priestess.application.arkdle import ArkdleService
+from priestess.application.installs import GuildInstallService
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
@@ -36,10 +37,12 @@ def build_interaction_app() -> InteractionApp:
     dynamodb = boto3.client("dynamodb")
     repo = DynamoArkdleRepository(dynamodb, table)
     catalog = S3ArkdleCatalog(boto3.client("s3"), os.environ["CATALOG_BUCKET"], clock)
+    async_work = LambdaAsyncWork(boto3.client("lambda"), os.environ["SCHEDULED_FUNCTION"])
     services = Services(
         arkdle=ArkdleService(repo, catalog, clock),
-        async_work=LambdaAsyncWork(boto3.client("lambda"), os.environ["SCHEDULED_FUNCTION"]),
+        async_work=async_work,
         seasons=SeasonQueries(DynamoSeasonRepository(dynamodb, table), clock),
+        installs=GuildInstallService(DynamoGuildRepository(dynamodb, table), async_work, clock),
     )
     verifier = SignatureVerifier(os.environ["DISCORD_PUBLIC_KEY"])
     return InteractionApp(verifier, services, clock, os.environ["OWNER_ID"])

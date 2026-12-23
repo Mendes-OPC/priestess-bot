@@ -72,6 +72,7 @@ class SeasonEndService:
         # Passo 3: rodadas do último dia, se o encerramento das 22h não tiver acontecido.
         closing = self._rounds.close_rounds(closes_at(season.last_day))
         report.failed.update(closing.failed)
+        report.skipped.update(closing.skipped)
 
         upcoming = next((s for s in seasons if s.starts_at >= season.ends_at), None)
         for guild_id in self._guilds.list_active():
@@ -81,8 +82,7 @@ class SeasonEndService:
                 if self._announce(season, guild_id, upcoming):
                     report.done.append(guild_id)
             except PriestessError as exc:
-                logger.exception("Falha ao anunciar o fim de %s na Guild %s", season, guild_id)
-                report.failed[guild_id] = f"{type(exc).__name__}: {exc}"
+                self._rounds.record_failure(report, guild_id, exc, "anunciar o fim da temporada")
         if report.failed:
             return
 

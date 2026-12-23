@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from typing import Protocol
 
 from priestess.application.owner import OwnerAlerts
-from priestess.application.setup import GuildSetupService, SetupIncompleteError
+from priestess.application.setup import BOT_REMOVED, GuildSetupService, SetupIncompleteError
 from priestess.domain.arkdle import (
     REPEAT_WINDOW,
     ArkdleSession,
@@ -108,8 +108,7 @@ class RoundService:
                 self._open_one(guild_id, day, season, catalog, now)
                 report.done.append(guild_id)
             except PriestessError as exc:
-                logger.exception("Falha ao abrir a rodada na Guild %s", guild_id)
-                report.failed[guild_id] = f"{type(exc).__name__}: {exc}"
+                self.record_failure(report, guild_id, exc, "abrir a rodada")
         return report
 
     def _open_one(
@@ -151,8 +150,7 @@ class RoundService:
                 if self._close_one(guild_id, day):
                     report.done.append(guild_id)
             except PriestessError as exc:
-                logger.exception("Falha ao encerrar a rodada na Guild %s", guild_id)
-                report.failed[guild_id] = f"{type(exc).__name__}: {exc}"
+                self.record_failure(report, guild_id, exc, "encerrar a rodada")
         return report
 
     def _close_one(self, guild_id: str, day: date) -> bool:
@@ -182,6 +180,16 @@ class RoundService:
             # Outra execução mudou o estado: segue com o estado atual.
             return self._arkdle.get_session(before.guild_id, before.round_date) or after
         return after
+
+    def record_failure(
+        self, report: RoundReport, guild_id: str, error: PriestessError, what: str
+    ) -> None:
+        """Bot removido vira Guild desativada (sem retentativa); o resto é falha."""
+        if self._setup.deactivate_if_removed(guild_id, error):
+            report.skipped[guild_id] = BOT_REMOVED
+            return
+        logger.exception("Falha ao %s na Guild %s", what, guild_id)
+        report.failed[guild_id] = f"{type(error).__name__}: {error}"
 
     # Publicação ---------------------------------------------------------------------------------
 

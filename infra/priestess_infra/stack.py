@@ -278,11 +278,12 @@ class PriestessStack(Stack):
             auto_deploy=True,
             throttle=apigw.ThrottleSettings(rate_limit=20, burst_limit=40),
         )
+        integration = HttpLambdaIntegration("Interactions", http_fn)
         api.add_routes(
-            path="/interactions",
-            methods=[apigw.HttpMethod.POST],
-            integration=HttpLambdaIntegration("Interactions", http_fn),
+            path="/interactions", methods=[apigw.HttpMethod.POST], integration=integration
         )
+        # Webhook events (instalação em servidor, seção 6.3): mesma função e mesma assinatura.
+        api.add_routes(path="/events", methods=[apigw.HttpMethod.POST], integration=integration)
 
         # --- Alarmes do MVP (seção 11) -------------------------------------------------------
 
@@ -305,6 +306,7 @@ class PriestessStack(Stack):
         alarm("HttpErrorsAlarm", http_fn.metric_errors(period=period), "Erro na função HTTP.")
 
         CfnOutput(self, "InteractionsUrl", value=f"{api.api_endpoint}/interactions")
+        CfnOutput(self, "EventsUrl", value=f"{api.api_endpoint}/events")
         CfnOutput(self, "TableName", value=table.table_name)
         CfnOutput(self, "AssetsBucket", value=bucket.bucket_name)
         CfnOutput(self, "ScheduledFunctionName", value=scheduled_fn.function_name)

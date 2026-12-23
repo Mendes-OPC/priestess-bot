@@ -64,6 +64,15 @@ class DiscordRest:
             return False
         return True
 
+    def bot_in_guild(self, guild_id: str) -> bool:
+        # Ler o próprio servidor dá certo para qualquer membro, com ou sem permissões; falha
+        # só quando o bot não está mais lá. É o que separa "sem permissão" de "removido".
+        try:
+            self._call("GET", f"/guilds/{guild_id}")
+        except (DiscordNotFoundError, DiscordForbiddenError):
+            return False
+        return True
+
     def direct_message(self, user_id: str, content: str) -> str:
         channel = self._call("POST", "/users/@me/channels", {"recipient_id": user_id})["id"]
         return self.post_message(channel, content)

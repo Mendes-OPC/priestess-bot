@@ -2,7 +2,7 @@
 
 import logging
 
-from priestess.domain.errors import PriestessError
+from priestess.domain.errors import InfrastructureError, PriestessError
 from priestess.domain.guild import CATEGORY, CATEGORY_NAME, CHANNELS, GuildConfig
 from priestess.ports.clock import Clock
 from priestess.ports.discord import (
@@ -17,6 +17,7 @@ from priestess.ports.guild_repository import GuildRepository
 logger = logging.getLogger("priestess.setup")
 
 NO_PERMISSION = "sem permissão para gerenciar canais"
+BOT_REMOVED = "bot removido do servidor"
 
 
 class SetupIncompleteError(PriestessError):
@@ -67,3 +68,22 @@ class GuildSetupService:
         if not config.setup_complete or not channel:
             raise SetupIncompleteError(config.setup_error or "setup incompleto")
         return self._discord.post_message(channel, content)
+
+    def deactivate_if_removed(self, guild_id: str, error: Exception) -> bool:
+        """Depois de uma falha de acesso, confere se o bot saiu e, se saiu, desativa a Guild.
+
+        A Guild sai do índice de ativas (o histórico fica) e para de gerar falhas e alarmes
+        todos os dias. A reinstalação a reativa pelo setup. Devolve se desativou.
+        """
+        access = (DiscordForbiddenError, DiscordNotFoundError, SetupIncompleteError)
+        if not isinstance(error, access):
+            return False
+        try:
+            if self._discord.bot_in_guild(guild_id):
+                return False
+        except InfrastructureError:
+            logger.exception("Não consegui conferir se o bot ainda está em %s", guild_id)
+            return False
+        logger.warning("Bot removido da Guild %s: desativando", guild_id)
+        self._guilds.deactivate(guild_id, BOT_REMOVED)
+        return True

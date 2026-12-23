@@ -71,6 +71,7 @@ class Discord:
         self.posts: list[tuple[str, str]] = []
         self.forbidden, self.missing = set(forbidden), set(missing)
         self.non_members: set[str] = set()
+        self.removed: set[str] = set()
 
     def channel_exists(self, cid):
         return cid in self.channels
@@ -90,6 +91,9 @@ class Discord:
 
     def is_member(self, gid, uid):
         return uid not in self.non_members
+
+    def bot_in_guild(self, gid):
+        return gid not in self.removed
 
 
 class Arkdle:
@@ -364,3 +368,24 @@ def test_temporadas_nao_se_sobrepoem():
     with pytest.raises(InvalidSeasonError):
         check_no_overlap(nova, [SEASON])
     check_no_overlap(replace(nova, starts_at=SEASON.ends_at), [SEASON])
+
+
+# --- Bot removido ------------------------------------------------------------------------------
+
+
+def test_bot_removido_desativa_a_guild_sem_falhar():
+    guilds = Guilds(GuildConfig("fora"), GuildConfig("boa"))
+    discord = Discord(forbidden={"fora"})
+    discord.removed = {"fora"}
+    service, _ = build(guilds, discord)
+    report = service.open_rounds(OPEN_AT)
+    assert report.done == ["boa"] and report.failed == {}
+    assert report.skipped == {"fora": "bot removido do servidor"}
+    assert guilds.items["fora"].active is False and guilds.list_active() == ["boa"]
+
+
+def test_sem_permissao_mas_ainda_no_servidor_continua_falha():
+    guilds = Guilds(GuildConfig("g"))
+    service, _ = build(guilds, Discord(forbidden={"g"}))
+    report = service.open_rounds(OPEN_AT)
+    assert "g" in report.failed and guilds.items["g"].active is True

@@ -29,6 +29,10 @@ class DiscordGateway(Protocol):
 
     def is_member(self, guild_id: str, user_id: str) -> bool: ...
 
+    def bot_in_guild(self, guild_id: str) -> bool:
+        """O bot ainda está no servidor? (403 ou 404 ao ler o servidor = removido.)"""
+        ...
+
     def direct_message(self, user_id: str, content: str) -> str:
         """Mensagem direta (abre o canal de DM se preciso) e devolve o ID da mensagem."""
         ...

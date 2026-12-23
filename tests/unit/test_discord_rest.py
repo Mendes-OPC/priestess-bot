@@ -85,3 +85,8 @@ def test_mensagem_direta_abre_o_canal_e_publica():
     assert first.full_url.endswith("/users/@me/channels")
     assert json.loads(first.data) == {"recipient_id": "u1"}
     assert second.full_url.endswith("/channels/dm1/messages")
+
+
+def test_bot_no_servidor_so_falha_quando_nao_e_mais_membro():
+    rest = DiscordRest("T", Opener({"id": "g"}, http_error(403), http_error(404)))
+    assert [rest.bot_in_guild("g") for _ in range(3)] == [True, False, False]

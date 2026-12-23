@@ -67,6 +67,8 @@ Meta: o Arkdle sem nenhuma etapa manual de operação. Depois disso, Guess Who.
    **Feito** em 23/12 (`application/season_end.py`, `application/owner.py`); no ar.
 10. (26/12) Ciclo de vida da Guild: webhook event de instalação dispara o setup assíncrono; 403/404 do
     servidor inteiro marca a Guild como inativa, e a reinstalação reativa.
+    **Feito** em 23/12 (`application/installs.py`, rota `/events`); no ar, webhook só com
+    "Aplicativo autorizado".
 11. (27/12) Comandos do catálogo: `/catalogo enviar` (anexo JSON validado por `parse_catalog`, gravado
     no S3 versionado) e `/catalogo status`.
 12. (28/12) Operação: usuário IAM de deploy no lugar do root, `cdk synth` no CI, deploy e teste do zero

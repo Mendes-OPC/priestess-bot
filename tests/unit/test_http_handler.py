@@ -9,6 +9,7 @@ from nacl.signing import SigningKey
 
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.application.arkdle import ArkdleService
+from priestess.application.installs import GuildInstallService
 from priestess.application.seasons import SeasonQueries
 from priestess.domain.arkdle import ArkdleSession, Operator, OperatorCatalog, Participation
 from priestess.domain.calendar import closes_at
@@ -73,17 +74,29 @@ class SeasonRepo:
         return self.seasons
 
 
-def app(repo=None, jobs=None, seasons=None, owner_id="owner"):
+class GuildRepo:
+    def __init__(self, fail=False):
+        self.ensured, self.fail = [], fail
+
+    def ensure(self, guild_id, now):
+        if self.fail:
+            raise InfrastructureError("DynamoDB fora")
+        self.ensured.append(guild_id)
+
+
+def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None):
+    jobs = jobs or Jobs()
     services = Services(
         ArkdleService(repo or Repo(), Catalog(), Clock()),
-        jobs or Jobs(),
+        jobs,
         SeasonQueries(seasons or SeasonRepo(), Clock()),
+        GuildInstallService(guilds or GuildRepo(), jobs, Clock()),
     )
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
     return InteractionApp(verifier, services, Clock(), owner_id)
 
 
-def event(payload, *, key=KEY, ts=None, b64=False):
+def event(payload, *, key=KEY, ts=None, b64=False, path="/interactions"):
     body = json.dumps(payload).encode()
     ts = str(int((ts or NOW).timestamp()))
     sig = key.sign(ts.encode() + body).signature.hex()
@@ -91,6 +104,7 @@ def event(payload, *, key=KEY, ts=None, b64=False):
         "headers": {"X-Signature-Ed25519": sig, "X-Signature-Timestamp": ts},
         "body": base64.b64encode(body).decode() if b64 else body.decode(),
         "isBase64Encoded": b64,
+        "rawPath": path,
     }
 
 
@@ -297,3 +311,53 @@ def test_comandos_do_proprietario_so_entram_no_registro_quando_pedidos():
     owner = {c["name"]: c for c in registration_payload(include_owner=True)}
     assert owner["temporada"]["default_member_permissions"] == "0"
     assert "default_member_permissions" not in owner["arkdle"]
+
+
+def install_event(integration_type=0, guild="g9", event_type="APPLICATION_AUTHORIZED"):
+    data = {"integration_type": integration_type, "user": {"id": "u1"}, "scopes": ["bot"]}
+    if guild:
+        data["guild"] = {"id": guild, "name": "Servidor"}
+    payload = {"version": 1, "type": 1, "event": {"type": event_type, "data": data}}
+    return event(payload, path="/events")
+
+
+def test_webhook_ping_responde_204_sem_corpo():
+    resp = app().handle(event({"version": 1, "type": 0}, path="/events"))
+    assert resp == {"statusCode": 204, "body": ""}
+
+
+def test_instalacao_em_servidor_grava_a_guild_e_agenda_o_setup():
+    guilds, jobs = GuildRepo(), Jobs()
+    resp = app(jobs=jobs, guilds=guilds).handle(install_event())
+    assert resp["statusCode"] == 204
+    assert guilds.ensured == ["g9"] and jobs.sent == [{"action": "setup", "guild_id": "g9"}]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"integration_type": 1, "guild": None},  # instalação de usuário
+        {"event_type": "ENTITLEMENT_CREATE"},
+    ],
+)
+def test_outros_eventos_sao_aceitos_e_ignorados(kwargs):
+    guilds, jobs = GuildRepo(), Jobs()
+    assert app(jobs=jobs, guilds=guilds).handle(install_event(**kwargs))["statusCode"] == 204
+    assert guilds.ensured == [] and jobs.sent == []
+
+
+def test_setup_que_nao_foi_entregue_fica_para_a_abertura():
+    guilds = GuildRepo()
+    resp = app(jobs=Jobs(fail=True), guilds=guilds).handle(install_event())
+    assert resp["statusCode"] == 204 and guilds.ensured == ["g9"]
+
+
+def test_guild_nao_gravada_responde_erro_ao_discord():
+    resp = app(guilds=GuildRepo(fail=True)).handle(install_event())
+    assert resp["statusCode"] == 500
+
+
+def test_evento_sem_assinatura_valida_e_401():
+    bad = install_event()
+    bad["headers"] = {}
+    assert app().handle(bad)["statusCode"] == 401
