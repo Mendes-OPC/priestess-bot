@@ -46,7 +46,7 @@ CATALOG = OperatorCatalog([CHEN, AMIYA, EXUSIAI])
 
 
 def active_session(answer: Operator = CHEN) -> ArkdleSession:
-    return ArkdleSession("g1", date(2026, 12, 22), answer, CLOSES).activate()
+    return ArkdleSession("g1", date(2026, 12, 22), answer, CLOSES, "s1").activate()
 
 
 # --- Pontuação ---------------------------------------------------------------------------------
@@ -109,7 +109,7 @@ def test_indisponivel_nao_entra_no_sorteio():
 
 
 def test_sessao_so_aceita_palpites_ativa_e_antes_do_prazo():
-    agendada = ArkdleSession("g1", date(2026, 12, 22), CHEN, CLOSES)
+    agendada = ArkdleSession("g1", date(2026, 12, 22), CHEN, CLOSES, "s1")
     assert not agendada.is_open(NOW)
     ativa = agendada.activate()
     assert ativa.is_open(NOW)

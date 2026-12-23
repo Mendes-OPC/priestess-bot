@@ -81,9 +81,7 @@ class Operator:
     def hints(self) -> tuple[Hint, ...]:
         """Dicas válidas (com valor preenchido), na ordem de HINT_FIELDS."""
         return tuple(
-            Hint(f, value)
-            for f in HINT_FIELDS
-            if (value := self.attributes.get(f, "").strip())
+            Hint(f, value) for f in HINT_FIELDS if (value := self.attributes.get(f, "").strip())
         )
 
     @property
@@ -166,6 +164,8 @@ class ArkdleSession:
     round_date: date
     answer: Operator
     closes_at: datetime
+    season_id: str
+    """Temporada vigente na criação: os pontos da rodada vão sempre para ela."""
     status: SessionStatus = SessionStatus.SCHEDULED
 
     @property

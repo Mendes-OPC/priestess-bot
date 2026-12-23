@@ -53,8 +53,10 @@ semana 2.
 1. Fundação: repositório (github.com/Mendes-OPC/priestess-bot), CI, CDK. **Feito** (CI verde em 22/12).
 2. Seção 7 (modelo de dados) e domínio puro do Arkdle. **Feito** (`domain/arkdle.py`,
    `domain/selection.py`, `domain/text.py`). O legado fica em `legacy/`, fora do git.
-3. Fluxos 6.x, S3 (8), segurança (9), ADRs 001/003/004/005. Só documentação.
-4. Repositórios DynamoDB e teste de concorrência.
+3. Fluxos 6.x, S3 (8), segurança (9), ADRs 001/003/004/005. Só documentação. **Feito** em 23/12
+   (documento v0.3). Trabalho lento sai da interação via invocação assíncrona da Lambda agendada.
+4. Repositórios DynamoDB e teste de concorrência. **Feito** em 23/12
+   (`adapters/dynamodb/arkdle_repository.py`, testes em `tests/integration/` com moto).
 5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB.
 6. Agendador, DLQs, alarmes, temporada e `/ranking`.
 7. Diagrama, custos, revisão do documento, README.

@@ -14,5 +14,9 @@ class DomainError(PriestessError):
     """Regra de negócio violada. Pode ser mostrada ao jogador."""
 
 
+class ConflictError(PriestessError):
+    """Escrita recusada porque o estado mudou desde a leitura. Releia antes de decidir."""
+
+
 class InfrastructureError(PriestessError):
     """Dependência externa falhou (DynamoDB, S3, Discord). Nunca vira 'não encontrado'."""
