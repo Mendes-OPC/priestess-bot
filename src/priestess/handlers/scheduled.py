@@ -2,6 +2,8 @@
 
 Eventos aceitos:
 - {"action": "open_rounds" | "close_rounds", "scheduled_time": "<aws.scheduler.scheduled-time>"}
+- {"action": "end_season", "season_id": "...", "scheduled_time": "..."}, agendamento único.
+  A abertura das 12h também processa fins pendentes (recuperação, seção 6.4).
 - {"action": "setup", "guild_id": "..."}
 - {"action": "ranking" | "announce_win" | "create_season", ...}, enviados pela função HTTP.
 
@@ -17,6 +19,7 @@ from typing import Any
 
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundReport, RoundService
+from priestess.application.season_end import SeasonEndService
 from priestess.application.seasons import SeasonCreator
 from priestess.application.setup import GuildSetupService
 from priestess.domain.errors import DomainError, PriestessError
@@ -41,11 +44,18 @@ class ScheduledApp:
     guilds: GuildRepository
     discord: DiscordGateway
     seasons: SeasonCreator
+    season_end: SeasonEndService
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
         if action == "open_rounds":
-            return self._report(action, self.rounds.open_rounds(_scheduled(event)))
+            at = _scheduled(event)
+            ended = self.season_end.end_due(at)
+            opened = self.rounds.open_rounds(at)
+            opened.failed.update({f"fim:{g}": e for g, e in ended.failed.items()})
+            return self._report(action, opened)
+        if action == "end_season":
+            return self._report(action, self.season_end.end_due(_scheduled(event)))
         if action == "close_rounds":
             return self._report(action, self.rounds.close_rounds(_scheduled(event)))
         if action == "setup":

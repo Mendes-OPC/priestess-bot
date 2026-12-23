@@ -64,6 +64,7 @@ Meta: o Arkdle sem nenhuma etapa manual de operação. Depois disso, Guess Who.
    (`application/seasons.py`, `handlers/seasons.py`, `adapters/aws_scheduler/`); no ar.
 9. (25/12) Transição de temporada (seção 6.4, passos 2–4): o fim encerra sessões ativas com revelação,
    anuncia em #ranking e processa transições perdidas em ordem. Sem temporada, o proprietário é avisado.
+   **Feito** em 23/12 (`application/season_end.py`, `application/owner.py`); no ar.
 10. (26/12) Ciclo de vida da Guild: webhook event de instalação dispara o setup assíncrono; 403/404 do
     servidor inteiro marca a Guild como inativa, e a reinstalação reativa.
 11. (27/12) Comandos do catálogo: `/catalogo enviar` (anexo JSON validado por `parse_catalog`, gravado

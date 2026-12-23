@@ -76,3 +76,12 @@ def test_membro_que_saiu():
     assert DiscordRest("T", Opener(http_error(404))).is_member("g", "u") is False
     with pytest.raises(DiscordNotFoundError):
         DiscordRest("T", Opener(http_error(404))).post_message("c", "x")
+
+
+def test_mensagem_direta_abre_o_canal_e_publica():
+    opener = Opener({"id": "dm1"}, {"id": "m1"})
+    assert DiscordRest("T", opener).direct_message("u1", "aviso") == "m1"
+    first, second = opener.requests
+    assert first.full_url.endswith("/users/@me/channels")
+    assert json.loads(first.data) == {"recipient_id": "u1"}
+    assert second.full_url.endswith("/channels/dm1/messages")

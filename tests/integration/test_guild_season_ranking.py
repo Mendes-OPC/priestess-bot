@@ -67,6 +67,20 @@ def test_temporadas_ida_e_volta(dynamodb):
         repo.create(s1)
 
 
+def test_fim_de_temporada_marcado_uma_vez_e_anuncio_por_guild(dynamodb):
+    repo = DynamoSeasonRepository(dynamodb, TABLE)
+    s1 = Season("2026-T1", NOW, NOW + timedelta(days=30))
+    repo.create(s1)
+    assert repo.mark_ended(s1, NOW) is True
+    assert repo.mark_ended(s1, NOW) is False
+    assert repo.list_all()[0].ended_at == NOW
+    assert repo.announced("2026-T1", G) is False
+    repo.mark_announced("2026-T1", G, "m1", NOW)
+    assert repo.announced("2026-T1", G) is True and repo.announced("2026-T1", "outra") is False
+    # O marcador não aparece como temporada.
+    assert [s.season_id for s in repo.list_all()] == ["2026-T1"]
+
+
 # --- Ranking -----------------------------------------------------------------------------------
 
 

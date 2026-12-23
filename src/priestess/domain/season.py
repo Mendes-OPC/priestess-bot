@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 
 from priestess.domain.calendar import GAME_TZ, round_date
@@ -21,6 +21,8 @@ class Season:
     season_id: str
     starts_at: datetime
     ends_at: datetime
+    ended_at: datetime | None = field(default=None, compare=False)
+    """Quando a transição do fim terminou (seção 6.4). Não entra na comparação."""
 
     def __post_init__(self) -> None:
         if not SEASON_ID.fullmatch(self.season_id):

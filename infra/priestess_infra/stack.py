@@ -79,6 +79,10 @@ class PriestessStack(Stack):
             resources=[table.table_arn, f"{table.table_arn}/index/*"],
         )
 
+        # O ID do proprietário não é segredo: autoriza os comandos de administração (HTTP) e
+        # recebe os avisos por mensagem direta (agendada). Resolvido no deploy.
+        owner_id = ssm.StringParameter.value_for_string_parameter(self, OWNER_ID_PARAM)
+
         # Catálogos e mídia (seção 8): privado, versionado, criptografado, só HTTPS.
         bucket = s3.Bucket(
             self,
@@ -134,6 +138,7 @@ class PriestessStack(Stack):
                 "CATALOG_BUCKET": bucket.bucket_name,
                 # Só o nome do parâmetro: o token é lido do SSM na inicialização (seção 9).
                 "BOT_TOKEN_PARAM": BOT_TOKEN_PARAM,
+                "OWNER_ID": owner_id,
             },
             retry_attempts=2,
             # O token do follow-up de /ranking vale 15 min, e a abertura tardia é descartada
@@ -239,8 +244,6 @@ class PriestessStack(Stack):
         # A chave pública do Discord não é segredo: parâmetro String resolvido no deploy.
         # O token do bot não entra nesta função: o que depende do Discord vai para a agendada.
         public_key = ssm.StringParameter.value_for_string_parameter(self, PUBLIC_KEY_PARAM)
-        # O ID do proprietário também não é segredo: autoriza os comandos de administração.
-        owner_id = ssm.StringParameter.value_for_string_parameter(self, OWNER_ID_PARAM)
         http_fn = lambda_.Function(
             self,
             "HttpFunction",

@@ -64,6 +64,10 @@ class DiscordRest:
             return False
         return True
 
+    def direct_message(self, user_id: str, content: str) -> str:
+        channel = self._call("POST", "/users/@me/channels", {"recipient_id": user_id})["id"]
+        return self.post_message(channel, content)
+
     def edit_original(self, application_id: str, token: str, payload: dict[str, Any]) -> None:
         # O webhook da interação se autentica pelo próprio token da interação, não pelo do bot.
         path = f"/webhooks/{application_id}/{token}/messages/@original"

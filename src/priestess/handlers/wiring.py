@@ -18,14 +18,16 @@ from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog
 from priestess.adapters.system_clock import SystemClock
 from priestess.application.arkdle import ArkdleService
+from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
+from priestess.application.season_end import SeasonEndService
 from priestess.application.seasons import SeasonCreator, SeasonQueries
 from priestess.application.setup import GuildSetupService
 from priestess.handlers.http import InteractionApp
 from priestess.handlers.scheduled import ScheduledApp
 from priestess.handlers.services import Services
-from priestess.handlers.texts import ArkdleTexts
+from priestess.handlers.texts import ArkdleTexts, SeasonTexts
 
 
 def build_interaction_app() -> InteractionApp:
@@ -51,6 +53,7 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         Name=os.environ["BOT_TOKEN_PARAM"], WithDecryption=True
     )["Parameter"]["Value"]
     discord = DiscordRest(token)
+    owner = OwnerAlerts(discord, os.environ["OWNER_ID"])
 
     guilds = DynamoGuildRepository(dynamodb, table)
     seasons = DynamoSeasonRepository(dynamodb, table)
@@ -64,6 +67,7 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         setup=setup,
         clock=clock,
         texts=ArkdleTexts(),
+        owner=owner,
     )
     ranking = RankingService(seasons, DynamoRankingRepository(dynamodb, table), discord, clock)
     season_end = SchedulerSeasonEnd(
@@ -74,4 +78,5 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         dlq_arn=os.environ["SCHEDULER_DLQ_ARN"],
     )
     creator = SeasonCreator(seasons, season_end, clock)
-    return ScheduledApp(rounds, setup, ranking, guilds, discord, creator)
+    ending = SeasonEndService(seasons, guilds, rounds, ranking, setup, owner, clock, SeasonTexts())
+    return ScheduledApp(rounds, setup, ranking, guilds, discord, creator, ending)

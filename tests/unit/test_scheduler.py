@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import NoSeasonError, RankingService
 from priestess.application.rounds import RoundService
 from priestess.application.setup import NO_PERMISSION, GuildSetupService
@@ -231,6 +232,33 @@ def test_sem_temporada_nao_abre():
     service, arkdle = build(guilds, discord, seasons=())
     assert service.open_rounds(OPEN_AT).skipped == {"*": "sem temporada"}
     assert arkdle.sessions == {}
+
+
+def test_sem_temporada_avisa_o_proprietario():
+    class OwnerDiscord(Discord):
+        dms: list[str] = []
+
+        def direct_message(self, uid, content):
+            self.dms.append((uid, content))
+            return "dm"
+
+    discord = OwnerDiscord()
+    clock = Clock(OPEN_AT)
+    guilds = Guilds(GuildConfig("g"))
+    service = RoundService(
+        guilds,
+        Seasons(),
+        Arkdle(),
+        Catalog(),
+        discord,
+        GuildSetupService(guilds, discord, clock),
+        clock,
+        ArkdleTexts(),
+        owner=OwnerAlerts(discord, "dono"),
+    )
+    service.open_rounds(OPEN_AT)
+    ((uid, content),) = discord.dms
+    assert uid == "dono" and "22/12/2026" in content and "/temporada criar" in content
 
 
 def test_uma_guild_com_erro_nao_para_as_outras():

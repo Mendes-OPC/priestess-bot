@@ -29,6 +29,10 @@ class DiscordGateway(Protocol):
 
     def is_member(self, guild_id: str, user_id: str) -> bool: ...
 
+    def direct_message(self, user_id: str, content: str) -> str:
+        """Mensagem direta (abre o canal de DM se preciso) e devolve o ID da mensagem."""
+        ...
+
     def edit_original(self, application_id: str, token: str, payload: dict[str, Any]) -> None:
         """Edita a resposta deferida de uma interação (webhook válido por 15 min)."""
         ...

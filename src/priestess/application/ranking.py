@@ -48,21 +48,7 @@ class RankingService:
         if season is None:
             raise NoSeasonError("Não há temporada em andamento.")
         sid = season.season_id
-
-        rows: list[RankingRow] = []
-        after = cursor
-        while len(rows) < PAGE_SIZE:
-            batch = self._ranking.page(guild_id, sid, scope, after, PAGE_SIZE)
-            for row in batch:
-                after = row.sort_key
-                if self._discord.is_member(guild_id, row.user_id):
-                    rows.append(row)
-                    if len(rows) == PAGE_SIZE:
-                        break
-                else:
-                    self._ranking.hide(guild_id, sid, row.user_id)
-            if len(batch) < PAGE_SIZE:
-                break
+        rows = self._members(guild_id, sid, scope, cursor, PAGE_SIZE)
 
         next_cursor = None
         if rows and self._ranking.page(guild_id, sid, scope, rows[-1].sort_key, 1):
@@ -78,3 +64,26 @@ class RankingService:
         if mine:
             own = (self._ranking.count_ahead(guild_id, sid, scope, mine.sort_key) + 1, mine)
         return RankingPage(scope, sid, numbered, next_cursor, own)
+
+    def podium(self, guild_id: str, season_id: str, size: int = 3) -> tuple[RankingRow, ...]:
+        """Os primeiros do ranking geral que ainda são membros, para o anúncio do fim."""
+        return tuple(self._members(guild_id, season_id, "ALL", None, size))
+
+    def _members(
+        self, guild_id: str, season_id: str, scope: str, after: str | None, size: int
+    ) -> list[RankingRow]:
+        """Linhas a partir do cursor, só de membros; quem saiu é tirado do índice (seção 7.3)."""
+        rows: list[RankingRow] = []
+        while len(rows) < size:
+            batch = self._ranking.page(guild_id, season_id, scope, after, PAGE_SIZE)
+            for row in batch:
+                after = row.sort_key
+                if self._discord.is_member(guild_id, row.user_id):
+                    rows.append(row)
+                    if len(rows) == size:
+                        break
+                else:
+                    self._ranking.hide(guild_id, season_id, row.user_id)
+            if len(batch) < PAGE_SIZE:
+                break
+        return rows

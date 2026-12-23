@@ -12,7 +12,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Protocol
 
-from priestess.application.setup import GuildSetupService
+from priestess.application.owner import OwnerAlerts
+from priestess.application.setup import GuildSetupService, SetupIncompleteError
 from priestess.domain.arkdle import (
     REPEAT_WINDOW,
     ArkdleSession,
@@ -28,7 +29,7 @@ from priestess.domain.selection import choose
 from priestess.ports.arkdle_repository import ArkdleRepository
 from priestess.ports.catalog import ArkdleCatalogProvider
 from priestess.ports.clock import Clock
-from priestess.ports.discord import DiscordGateway, DiscordNotFoundError
+from priestess.ports.discord import DiscordGateway
 from priestess.ports.guild_repository import GuildRepository
 from priestess.ports.season_repository import SeasonRepository
 
@@ -38,10 +39,6 @@ LATE_OPEN_LIMIT = timedelta(hours=1)
 ARKDLE_CHANNEL = "arkdle"
 
 logger = logging.getLogger("priestess.rounds")
-
-
-class SetupIncompleteError(PriestessError):
-    """A Guild ainda não tem os canais; a próxima abertura tenta de novo."""
 
 
 @dataclass
@@ -58,6 +55,8 @@ class RoundTexts(Protocol):
 
     def revealed(self, session: ArkdleSession, winners: int, players: int) -> str: ...
 
+    def no_season(self, day: date) -> str: ...
+
 
 class RoundService:
     def __init__(
@@ -71,6 +70,7 @@ class RoundService:
         clock: Clock,
         texts: RoundTexts,
         rng: random.Random | None = None,
+        owner: OwnerAlerts | None = None,
     ) -> None:
         self._guilds = guilds
         self._seasons = seasons
@@ -81,6 +81,7 @@ class RoundService:
         self._clock = clock
         self._texts = texts
         self._rng = rng or random.Random()
+        self._owner = owner
 
     # Abertura (12h) -----------------------------------------------------------------------------
 
@@ -97,6 +98,8 @@ class RoundService:
         if season is None:
             logger.warning("Sem temporada vigente em %s: nenhuma rodada aberta", scheduled_at)
             report.skipped["*"] = "sem temporada"
+            if self._owner:
+                self._owner.notify(self._texts.no_season(round_date(scheduled_at)))
             return report
         catalog = self._catalog.get()
         day = round_date(scheduled_at)
@@ -183,15 +186,4 @@ class RoundService:
     # Publicação ---------------------------------------------------------------------------------
 
     def _post(self, config: GuildConfig, content: str) -> str:
-        channel = config.channel(ARKDLE_CHANNEL)
-        try:
-            if channel:
-                return self._discord.post_message(channel, content)
-        except DiscordNotFoundError:
-            logger.warning("Canal do Arkdle sumiu na Guild %s; refazendo o setup", config.guild_id)
-        self._guilds.finish_setup(config.guild_id, False, "canal do Arkdle não encontrado")
-        config = self._setup.ensure(config.guild_id)
-        channel = config.channel(ARKDLE_CHANNEL)
-        if not config.setup_complete or not channel:
-            raise SetupIncompleteError(config.setup_error or "setup incompleto")
-        return self._discord.post_message(channel, content)
+        return self._setup.post(config, ARKDLE_CHANNEL, content)

@@ -62,11 +62,26 @@ class Seasons:
         return True
 
 
-def app(report=None, ranking=None, seasons=None):
+class SeasonEnd:
+    def __init__(self, report=None):
+        self.report, self.calls = report or RoundReport(), []
+
+    def end_due(self, at):
+        self.calls.append(at)
+        return self.report
+
+
+def app(report=None, ranking=None, seasons=None, season_end=None):
     discord = Discord()
     rounds = Rounds(report or RoundReport(done=["g"]))
     scheduled = ScheduledApp(
-        rounds, None, ranking or Ranking(), Guilds(), discord, seasons or Seasons()
+        rounds,
+        None,
+        ranking or Ranking(),
+        Guilds(),
+        discord,
+        seasons or Seasons(),
+        season_end or SeasonEnd(),
     )
     return scheduled, rounds, discord
 
@@ -152,3 +167,18 @@ def test_criar_temporada_com_conflito_mostra_o_motivo():
 def test_arn_sem_versao():
     arn = "arn:aws:lambda:sa-east-1:123:function:Fn"
     assert unqualified_arn(arn + ":7") == arn and unqualified_arn(arn) == arn
+
+
+def test_fim_de_temporada_usa_o_horario_programado():
+    ending = SeasonEnd(RoundReport(done=["g"]))
+    a, _, _ = app(season_end=ending)
+    result = a.handle({"action": "end_season", "scheduled_time": "2027-01-01T03:00:00Z"})
+    assert result["done"] == 1 and ending.calls == [datetime(2027, 1, 1, 3, tzinfo=UTC)]
+
+
+def test_abertura_processa_fins_pendentes_antes_e_falha_junto():
+    ending = SeasonEnd(RoundReport(failed={"g": "Discord fora"}))
+    a, rounds, _ = app(season_end=ending)
+    with pytest.raises(RoundsFailedError, match="fim:g"):
+        a.handle({"action": "open_rounds", "scheduled_time": "2026-12-22T15:00:00Z"})
+    assert ending.calls and rounds.calls  # a abertura acontece mesmo com o fim falhando

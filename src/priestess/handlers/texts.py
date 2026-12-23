@@ -1,5 +1,6 @@
 """Textos mostrados no Discord. Ficam aqui para que o domínio não conheça apresentação."""
 
+from datetime import date
 from typing import Any
 
 from priestess.application.ranking import RankingPage
@@ -7,6 +8,7 @@ from priestess.application.seasons import SeasonView
 from priestess.domain.arkdle import ArkdleSession, Hint
 from priestess.domain.calendar import GAME_TZ
 from priestess.domain.season import Season
+from priestess.ports.ranking_repository import RankingRow
 
 HINT_LABELS = {
     "gender": "Gênero",
@@ -47,6 +49,12 @@ class ArkdleTexts:
     def revealed(self, session: ArkdleSession, winners: int, players: int) -> str:
         who = "ninguém acertou" if winners == 0 else f"{winners} de {players} acertaram"
         return f"⏰ **Arkdle encerrado!** Era **{session.answer.name}**: {who}."
+
+    def no_season(self, day: date) -> str:
+        return (
+            f"⚠️ Nenhuma rodada abriu em {day:%d/%m/%Y}: não há temporada vigente. "
+            "Cadastre uma com `/temporada criar`."
+        )
 
 
 def win_announcement(display_name: str, attempts: int) -> str:
@@ -109,3 +117,39 @@ def season_created(season: Season, created: bool) -> str:
         f"{head}: **{season.season_id}**, {season_period(season)}. "
         f"O fim está agendado para {season.ends_at.astimezone(GAME_TZ):%d/%m/%Y} à 0h."
     )
+
+
+MEDALS = ("🥇", "🥈", "🥉")
+
+
+class SeasonTexts:
+    """Implementa a porta SeasonTexts do fim de temporada."""
+
+    def season_ended(
+        self, season: Season, podium: tuple[RankingRow, ...], upcoming: Season | None
+    ) -> str:
+        lines = [f"🏁 **A temporada {season.season_id} terminou!**"]
+        if podium:
+            lines.append("Pódio geral:")
+            lines += [
+                f"{medal} {escape_md(row.display_name)}: {row.score} pts"
+                for medal, row in zip(MEDALS, podium, strict=False)
+            ]
+        else:
+            lines.append("Ninguém pontuou nesta temporada.")
+        lines.append(_next_season(season, upcoming))
+        return "\n".join(lines)
+
+    def no_season_after(self, season: Season, upcoming: Season | None) -> str:
+        return (
+            f"⚠️ A temporada {season.season_id} terminou e não há temporada vigente: "
+            f"as rodadas param até a próxima começar. {_next_season(season, upcoming)}"
+        )
+
+
+def _next_season(season: Season, upcoming: Season | None) -> str:
+    if upcoming is None:
+        return "Ainda não há uma próxima temporada cadastrada."
+    if upcoming.starts_at == season.ends_at:
+        return f"A temporada **{upcoming.season_id}** começa agora, com o placar zerado."
+    return f"A temporada **{upcoming.season_id}** começa em {upcoming.first_day:%d/%m/%Y}."
