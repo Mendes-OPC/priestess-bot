@@ -3,7 +3,7 @@
 Eventos aceitos:
 - {"action": "open_rounds" | "close_rounds", "scheduled_time": "<aws.scheduler.scheduled-time>"}
 - {"action": "setup", "guild_id": "..."}
-- {"action": "ranking", ...} e {"action": "announce_win", ...}, enviados pela função HTTP.
+- {"action": "ranking" | "announce_win" | "create_season", ...}, enviados pela função HTTP.
 
 Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
 tentativas, manda o evento para a fila de destino de falha (ADR-007).
@@ -17,8 +17,10 @@ from typing import Any
 
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundReport, RoundService
+from priestess.application.seasons import SeasonCreator
 from priestess.application.setup import GuildSetupService
 from priestess.domain.errors import DomainError, PriestessError
+from priestess.domain.season import Season
 from priestess.handlers import texts
 from priestess.ports.discord import DiscordGateway
 from priestess.ports.guild_repository import GuildRepository
@@ -38,6 +40,7 @@ class ScheduledApp:
     ranking: RankingService
     guilds: GuildRepository
     discord: DiscordGateway
+    seasons: SeasonCreator
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
@@ -52,6 +55,8 @@ class ScheduledApp:
             return self._ranking(event)
         if action == "announce_win":
             return self._announce_win(event)
+        if action == "create_season":
+            return self._create_season(event)
         raise ValueError(f"Ação desconhecida: {action!r}")
 
     def _report(self, action: str, report: RoundReport) -> dict[str, Any]:
@@ -85,6 +90,22 @@ class ScheduledApp:
             self.discord.post_message(channel, content)
         return {"action": "announce_win", "posted": bool(channel)}
 
+    def _create_season(self, event: dict[str, Any]) -> dict[str, Any]:
+        season = Season(
+            event["season_id"],
+            datetime.fromisoformat(event["starts_at"]),
+            datetime.fromisoformat(event["ends_at"]),
+        )
+        try:
+            created = self.seasons.create(season)
+            content = texts.season_created(season, created)
+        except DomainError as exc:
+            created, content = False, str(exc)
+        # Falha de infraestrutura escapa: a Lambda retenta, e criar de novo é seguro.
+        self.discord.edit_original(event["application_id"], event["token"], {"content": content})
+        logger.info(json.dumps({"action": "create_season", "season_id": season.season_id}))
+        return {"action": "create_season", "created": created}
+
 
 def _scheduled(event: dict[str, Any]) -> datetime:
     """Horário programado do Scheduler (ISO-8601 com Z), nunca o relógio da execução."""
@@ -99,5 +120,11 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     if _app is None:
         from priestess.handlers.wiring import build_scheduled_app
 
-        _app = build_scheduled_app()
+        # O ARN da própria função vem do contexto: no CDK ele criaria uma referência circular.
+        _app = build_scheduled_app(unqualified_arn(context.invoked_function_arn))
     return _app.handle(event)
+
+
+def unqualified_arn(arn: str) -> str:
+    """arn:aws:lambda:região:conta:function:nome[:versão] -> sem a versão ou alias."""
+    return ":".join(arn.split(":")[:7])

@@ -9,11 +9,13 @@ from nacl.signing import SigningKey
 
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.application.arkdle import ArkdleService
+from priestess.application.seasons import SeasonQueries
 from priestess.domain.arkdle import ArkdleSession, Operator, OperatorCatalog, Participation
 from priestess.domain.calendar import closes_at
 from priestess.domain.errors import InfrastructureError
+from priestess.domain.season import season_from_days
 from priestess.handlers.commands import ROUTES, registration_payload
-from priestess.handlers.http import TRY_AGAIN, InteractionApp
+from priestess.handlers.http import OWNER_ONLY, TRY_AGAIN, InteractionApp
 from priestess.handlers.interaction import EPHEMERAL
 from priestess.handlers.services import Services
 
@@ -63,10 +65,22 @@ class Jobs:
         self.sent.append(job)
 
 
-def app(repo=None, jobs=None):
-    services = Services(ArkdleService(repo or Repo(), Catalog(), Clock()), jobs or Jobs())
+class SeasonRepo:
+    def __init__(self, seasons=()):
+        self.seasons = list(seasons)
+
+    def list_all(self):
+        return self.seasons
+
+
+def app(repo=None, jobs=None, seasons=None, owner_id="owner"):
+    services = Services(
+        ArkdleService(repo or Repo(), Catalog(), Clock()),
+        jobs or Jobs(),
+        SeasonQueries(seasons or SeasonRepo(), Clock()),
+    )
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
-    return InteractionApp(verifier, services, Clock())
+    return InteractionApp(verifier, services, Clock(), owner_id)
 
 
 def event(payload, *, key=KEY, ts=None, b64=False):
@@ -159,11 +173,17 @@ def test_comando_fora_de_servidor():
 
 def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
     registered = set()
-    for c in registration_payload():
+    for c in registration_payload(include_owner=True):
         subs = [o["name"] for o in c["options"] if o["type"] == 1]
         registered |= {(c["name"], sub) for sub in subs} or {(c["name"], "")}
     assert registered == set(ROUTES)
-    assert registered == {("arkdle", "palpite"), ("arkdle", "dicas"), ("ranking", "")}
+    assert registered == {
+        ("arkdle", "palpite"),
+        ("arkdle", "dicas"),
+        ("ranking", ""),
+        ("temporada", "criar"),
+        ("temporada", "listar"),
+    }
 
 
 def test_acerto_dispara_anuncio_sem_revelar_o_operador():
@@ -217,3 +237,63 @@ def test_botao_de_proxima_pagina_leva_o_cursor():
     assert json.loads(resp["body"]) == {"type": 6}
     assert jobs.sent[0]["scope"] == "ALL"
     assert jobs.sent[0]["cursor"] == "9999999969#2026#0001"
+
+
+def season_command(sub, user="owner", **options):
+    payload = command(sub, **options)
+    payload["data"]["name"] = "temporada"
+    payload["member"]["user"]["id"] = user
+    payload |= {"application_id": "app", "token": "tok"}
+    return payload
+
+
+@pytest.mark.parametrize("owner_id", ["owner", ""])
+def test_comando_do_proprietario_recusa_outro_usuario(owner_id):
+    jobs = Jobs()
+    resp = app(jobs=jobs, owner_id=owner_id).handle(event(season_command("listar", user="u1")))
+    assert reply(resp) == OWNER_ONLY and not jobs.sent
+
+
+def test_proprietario_lista_as_temporadas():
+    beta = season_from_days("beta", date(2026, 12, 20), date(2026, 12, 31))
+    content = reply(app(seasons=SeasonRepo([beta])).handle(event(season_command("listar"))))
+    assert "**beta**: 20/12/2026 a 31/12/2026" in content and "vigente" in content
+
+
+def test_criar_temporada_valida_na_hora_e_envia_o_trabalho():
+    jobs = Jobs()
+    opts = {"id": "2027-t1", "inicio": "01/01/2027", "fim": "31/03/2027"}
+    resp = app(jobs=jobs).handle(event(season_command("criar", **opts)))
+    assert json.loads(resp["body"]) == {"type": 5, "data": {"flags": EPHEMERAL}}
+    assert jobs.sent == [
+        {
+            "action": "create_season",
+            "season_id": "2027-t1",
+            "starts_at": "2027-01-01T00:00:00-03:00",
+            "ends_at": "2027-04-01T00:00:00-03:00",
+            "application_id": "app",
+            "token": "tok",
+        }
+    ]
+
+
+@pytest.mark.parametrize(
+    ("opts", "expected"),
+    [
+        ({"id": "t1", "inicio": "32/01/2027", "fim": "01/02/2027"}, "Data inválida"),
+        ({"id": "t1", "inicio": "01/12/2026", "fim": "01/02/2027"}, "já passou"),
+        ({"id": "t 1", "inicio": "01/01/2027", "fim": "01/02/2027"}, "ID da temporada"),
+        ({"id": "t1", "inicio": "01/02/2027", "fim": "01/01/2027"}, "terminar depois"),
+    ],
+)
+def test_criar_temporada_invalida_responde_sem_enviar_trabalho(opts, expected):
+    jobs = Jobs()
+    content = reply(app(jobs=jobs).handle(event(season_command("criar", **opts))))
+    assert expected in content and not jobs.sent
+
+
+def test_comandos_do_proprietario_so_entram_no_registro_quando_pedidos():
+    assert "temporada" not in {c["name"] for c in registration_payload()}
+    owner = {c["name"]: c for c in registration_payload(include_owner=True)}
+    assert owner["temporada"]["default_member_permissions"] == "0"
+    assert "default_member_permissions" not in owner["arkdle"]

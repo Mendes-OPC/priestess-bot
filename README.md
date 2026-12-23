@@ -85,8 +85,9 @@ pytest -q
 ## Deploy
 
 Pré-requisitos: conta AWS com o CDK em bootstrap e, no SSM Parameter Store, a chave pública
-(`/priestess/discord/public-key`), o ID da aplicação (`/priestess/discord/application-id`) e o token do
-bot (`/priestess/discord/bot-token`, SecureString). Nenhum segredo fica em arquivo.
+(`/priestess/discord/public-key`), o ID da aplicação (`/priestess/discord/application-id`), o ID do
+usuário proprietário (`/priestess/discord/owner-id`) e o token do bot (`/priestess/discord/bot-token`,
+SecureString). Nenhum segredo fica em arquivo.
 
 ```powershell
 python tools/build_lambda.py
@@ -94,8 +95,8 @@ cd infra; cdk deploy
 ```
 
 Depois: enviar `catalogs/arkdle/operators.json` ao bucket, colar a URL de saída no Discord Developer
-Portal, registrar os comandos (`tools/register_commands.py`) e cadastrar uma temporada
-(`tools/create_season.py`).
+Portal, registrar os comandos (`tools/register_commands.py`, com `--owner` no servidor de administração)
+e cadastrar uma temporada com `/temporada criar`.
 
 ## Custo
 

@@ -48,25 +48,29 @@ cd infra; cdk synth --output C:\Users\user\.cdk-out\priestess
 
 O `cdk.out` fica fora do OneDrive: a sincronização trava a renomeação dos assets (erro EPERM).
 
-## Plano de 7 dias (22–28/12/2026, ~3–4 h/dia)
+## Plano 1 (22–28/12/2026): concluído em 23/12
 
-Meta: Arkdle de ponta a ponta na AWS, com ranking e rodadas agendadas. Guess Who e Musiquiz ficam para a
-semana 2.
+Arkdle de ponta a ponta na AWS: domínio, repositórios DynamoDB com teste de concorrência, Lambda HTTP,
+agendador com filas de falha e alarmes, temporada, `/ranking`, documento v0.5 e README. Detalhes no
+histórico do git (commits de 22 e 23/12).
 
-1. Fundação: repositório (github.com/Mendes-OPC/priestess-bot), CI, CDK. **Feito** (CI verde em 22/12).
-2. Seção 7 (modelo de dados) e domínio puro do Arkdle. **Feito** (`domain/arkdle.py`,
-   `domain/selection.py`, `domain/text.py`). O legado fica em `legacy/`, fora do git.
-3. Fluxos 6.x, S3 (8), segurança (9), ADRs 001/003/004/005. Só documentação. **Feito** em 23/12
-   (documento v0.3). Trabalho lento sai da interação via invocação assíncrona da Lambda agendada.
-4. Repositórios DynamoDB e teste de concorrência. **Feito** em 23/12
-   (`adapters/dynamodb/arkdle_repository.py`, testes em `tests/integration/` com moto).
-5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB. **Feito** em 23/12:
-   stack `PriestessBot` em sa-east-1, comandos registrados no servidor de teste e `/arkdle` testado no
-   Discord. Até o Dia 6 a rodada é aberta com `tools/open_round.py`.
-6. Agendador, DLQs, alarmes, temporada e `/ranking`. **Feito** em 23/12 (`application/rounds.py`,
-   `setup.py`, `ranking.py`, `handlers/scheduled.py`); no ar, temporada `beta-2026-12`. Pendentes:
-   `/temporada criar` com agendamento de fim, webhook de instalação e detecção de bot removido.
-7. Diagrama, custos, revisão do documento, README. **Feito** em 23/12 (documento v0.5, `README.md`,
-   `docs/arquitetura.png`). Em aberto no documento: autor e posição sobre direitos autorais.
+## Plano 2 (24–29/12/2026, ~3–4 h/dia): fechar o Arkdle
+
+Meta: o Arkdle sem nenhuma etapa manual de operação. Depois disso, Guess Who.
+
+8. (24/12) Base do proprietário e `/temporada criar|listar`. ID do proprietário conferido no backend;
+   comandos do proprietário registrados só no servidor de teste. Cadastro valida a cronologia e cria um
+   agendamento único (`at(...)`) no Scheduler para o fim. **Feito** em 23/12
+   (`application/seasons.py`, `handlers/seasons.py`, `adapters/aws_scheduler/`); no ar.
+9. (25/12) Transição de temporada (seção 6.4, passos 2–4): o fim encerra sessões ativas com revelação,
+   anuncia em #ranking e processa transições perdidas em ordem. Sem temporada, o proprietário é avisado.
+10. (26/12) Ciclo de vida da Guild: webhook event de instalação dispara o setup assíncrono; 403/404 do
+    servidor inteiro marca a Guild como inativa, e a reinstalação reativa.
+11. (27/12) Comandos do catálogo: `/catalogo enviar` (anexo JSON validado por `parse_catalog`, gravado
+    no S3 versionado) e `/catalogo status`.
+12. (28/12) Operação: usuário IAM de deploy no lugar do root, `cdk synth` no CI, deploy e teste do zero
+    num segundo servidor (instalação, rodada, ranking, fim de uma temporada curta).
+13. (29/12) Folga e fechamento: correções do teste, seções 6.3, 6.4, 9, 12 e 15 do documento, README.
+    Decisões do usuário: autor, direitos autorais, janela de repetição de 7 dias, "Desconhecido" como dica.
 
 Regra: uma seção do documento só fecha depois que o código correspondente existir.

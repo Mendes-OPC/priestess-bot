@@ -7,7 +7,8 @@ import pytest
 from priestess.application.ranking import NoSeasonError, RankingPage
 from priestess.application.rounds import RoundReport
 from priestess.domain.guild import GuildConfig
-from priestess.handlers.scheduled import RoundsFailedError, ScheduledApp
+from priestess.domain.season import InvalidSeasonError
+from priestess.handlers.scheduled import RoundsFailedError, ScheduledApp, unqualified_arn
 
 
 class Rounds:
@@ -50,10 +51,24 @@ class Guilds:
         return GuildConfig(gid, {"arkdle": "c1"})
 
 
-def app(report=None, ranking=None):
+class Seasons:
+    def __init__(self, error=None):
+        self.error, self.created = error, []
+
+    def create(self, season):
+        if self.error:
+            raise self.error
+        self.created.append(season)
+        return True
+
+
+def app(report=None, ranking=None, seasons=None):
     discord = Discord()
     rounds = Rounds(report or RoundReport(done=["g"]))
-    return ScheduledApp(rounds, None, ranking or Ranking(), Guilds(), discord), rounds, discord
+    scheduled = ScheduledApp(
+        rounds, None, ranking or Ranking(), Guilds(), discord, seasons or Seasons()
+    )
+    return scheduled, rounds, discord
 
 
 def test_usa_o_horario_programado_do_evento():
@@ -107,3 +122,33 @@ def test_anuncio_de_acerto_vai_para_o_canal_do_arkdle():
 def test_acao_desconhecida_falha():
     with pytest.raises(ValueError):
         app()[0].handle({"action": "nada"})
+
+
+SEASON_JOB = {
+    "action": "create_season",
+    "season_id": "2027-t1",
+    "starts_at": "2027-01-01T00:00:00-03:00",
+    "ends_at": "2027-04-01T00:00:00-03:00",
+    "application_id": "app",
+    "token": "tok",
+}
+
+
+def test_criar_temporada_grava_e_responde_ao_proprietario():
+    seasons = Seasons()
+    a, _, discord = app(seasons=seasons)
+    assert a.handle(SEASON_JOB) == {"action": "create_season", "created": True}
+    assert seasons.created[0].season_id == "2027-t1"
+    _, _, payload = discord.edits[0]
+    assert "Temporada criada" in payload["content"] and "01/04/2027" in payload["content"]
+
+
+def test_criar_temporada_com_conflito_mostra_o_motivo():
+    a, _, discord = app(seasons=Seasons(InvalidSeasonError("A temporada se sobrepõe a 'x'.")))
+    assert a.handle(SEASON_JOB)["created"] is False
+    assert discord.edits[0][2] == {"content": "A temporada se sobrepõe a 'x'."}
+
+
+def test_arn_sem_versao():
+    arn = "arn:aws:lambda:sa-east-1:123:function:Fn"
+    assert unqualified_arn(arn + ":7") == arn and unqualified_arn(arn) == arn

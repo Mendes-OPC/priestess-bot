@@ -8,6 +8,7 @@ import os
 import boto3
 
 from priestess.adapters.aws_lambda.async_work import LambdaAsyncWork
+from priestess.adapters.aws_scheduler.season_schedules import SchedulerSeasonEnd
 from priestess.adapters.discord.rest import DiscordRest
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.adapters.dynamodb.arkdle_repository import DynamoArkdleRepository
@@ -19,6 +20,7 @@ from priestess.adapters.system_clock import SystemClock
 from priestess.application.arkdle import ArkdleService
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
+from priestess.application.seasons import SeasonCreator, SeasonQueries
 from priestess.application.setup import GuildSetupService
 from priestess.handlers.http import InteractionApp
 from priestess.handlers.scheduled import ScheduledApp
@@ -29,17 +31,19 @@ from priestess.handlers.texts import ArkdleTexts
 def build_interaction_app() -> InteractionApp:
     clock = SystemClock()
     table = os.environ["TABLE_NAME"]
-    repo = DynamoArkdleRepository(boto3.client("dynamodb"), table)
+    dynamodb = boto3.client("dynamodb")
+    repo = DynamoArkdleRepository(dynamodb, table)
     catalog = S3ArkdleCatalog(boto3.client("s3"), os.environ["CATALOG_BUCKET"], clock)
     services = Services(
         arkdle=ArkdleService(repo, catalog, clock),
         async_work=LambdaAsyncWork(boto3.client("lambda"), os.environ["SCHEDULED_FUNCTION"]),
+        seasons=SeasonQueries(DynamoSeasonRepository(dynamodb, table), clock),
     )
     verifier = SignatureVerifier(os.environ["DISCORD_PUBLIC_KEY"])
-    return InteractionApp(verifier, services, clock)
+    return InteractionApp(verifier, services, clock, os.environ["OWNER_ID"])
 
 
-def build_scheduled_app() -> ScheduledApp:
+def build_scheduled_app(function_arn: str) -> ScheduledApp:
     clock = SystemClock()
     dynamodb = boto3.client("dynamodb")
     table = os.environ["TABLE_NAME"]
@@ -62,4 +66,12 @@ def build_scheduled_app() -> ScheduledApp:
         texts=ArkdleTexts(),
     )
     ranking = RankingService(seasons, DynamoRankingRepository(dynamodb, table), discord, clock)
-    return ScheduledApp(rounds, setup, ranking, guilds, discord)
+    season_end = SchedulerSeasonEnd(
+        boto3.client("scheduler"),
+        group=os.environ["SEASON_SCHEDULE_GROUP"],
+        function_arn=function_arn,
+        role_arn=os.environ["SCHEDULER_ROLE_ARN"],
+        dlq_arn=os.environ["SCHEDULER_DLQ_ARN"],
+    )
+    creator = SeasonCreator(seasons, season_end, clock)
+    return ScheduledApp(rounds, setup, ranking, guilds, discord, creator)

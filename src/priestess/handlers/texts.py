@@ -3,7 +3,10 @@
 from typing import Any
 
 from priestess.application.ranking import RankingPage
+from priestess.application.seasons import SeasonView
 from priestess.domain.arkdle import ArkdleSession, Hint
+from priestess.domain.calendar import GAME_TZ
+from priestess.domain.season import Season
 
 HINT_LABELS = {
     "gender": "Gênero",
@@ -81,3 +84,28 @@ def ranking_message(page: RankingPage) -> dict[str, Any]:
             }
         ]
     return payload
+
+
+STATUS_LABELS = {"vigente": "🟢 vigente", "futura": "🕒 futura", "encerrada": "encerrada"}
+
+
+def season_period(season: Season) -> str:
+    return f"{season.first_day:%d/%m/%Y} a {season.last_day:%d/%m/%Y}"
+
+
+def season_list(views: list[SeasonView]) -> str:
+    if not views:
+        return "Nenhuma temporada cadastrada. Sem temporada, as rodadas não abrem."
+    lines = [
+        f"• **{v.season.season_id}**: {season_period(v.season)} ({STATUS_LABELS[v.status]})"
+        for v in views
+    ]
+    return "**Temporadas** (horário de São Paulo)\n" + "\n".join(lines)
+
+
+def season_created(season: Season, created: bool) -> str:
+    head = "✅ Temporada criada" if created else "✅ A temporada já existia"
+    return (
+        f"{head}: **{season.season_id}**, {season_period(season)}. "
+        f"O fim está agendado para {season.ends_at.astimezone(GAME_TZ):%d/%m/%Y} à 0h."
+    )

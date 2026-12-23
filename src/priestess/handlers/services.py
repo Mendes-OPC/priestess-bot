@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from priestess.application.arkdle import ArkdleService
+from priestess.application.seasons import SeasonQueries
 from priestess.ports.discord import AsyncWork
 
 
@@ -10,3 +11,4 @@ from priestess.ports.discord import AsyncWork
 class Services:
     arkdle: ArkdleService
     async_work: AsyncWork
+    seasons: SeasonQueries

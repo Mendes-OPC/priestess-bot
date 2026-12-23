@@ -28,6 +28,8 @@ from constructs import Construct
 LAMBDA_BUILD = Path(__file__).resolve().parents[2] / "build" / "lambda"
 PUBLIC_KEY_PARAM = "/priestess/discord/public-key"
 BOT_TOKEN_PARAM = "/priestess/discord/bot-token"
+OWNER_ID_PARAM = "/priestess/discord/owner-id"
+SEASON_SCHEDULE_GROUP = "priestess-seasons"
 TIMEZONE = "America/Sao_Paulo"
 
 # Ações do DynamoDB usadas pelo código (seção 9): sem Scan, Delete nem BatchWrite.
@@ -205,11 +207,40 @@ class PriestessStack(Stack):
         schedule("OpenRounds", 12, "open_rounds", Duration.minutes(15))
         schedule("CloseRounds", 22, "close_rounds", Duration.hours(1))
 
+        # Fim de temporada (seção 6.4): um agendamento único por temporada, criado pela função
+        # agendada no /temporada criar. Grupo próprio para limitar a permissão a ele.
+        scheduler.CfnScheduleGroup(self, "SeasonSchedules", name=SEASON_SCHEDULE_GROUP)
+        scheduled_fn.add_environment("SEASON_SCHEDULE_GROUP", SEASON_SCHEDULE_GROUP)
+        scheduled_fn.add_environment("SCHEDULER_ROLE_ARN", scheduler_role.role_arn)
+        scheduled_fn.add_environment("SCHEDULER_DLQ_ARN", delivery_failures.queue_arn)
+        scheduled_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:CreateSchedule"],
+                resources=[
+                    self.format_arn(
+                        service="scheduler",
+                        resource="schedule",
+                        resource_name=f"{SEASON_SCHEDULE_GROUP}/*",
+                    )
+                ],
+            )
+        )
+        # Criar um agendamento entrega o papel do Scheduler a ele: só esse papel, só para ele.
+        scheduled_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["iam:PassRole"],
+                resources=[scheduler_role.role_arn],
+                conditions={"StringEquals": {"iam:PassedToService": "scheduler.amazonaws.com"}},
+            )
+        )
+
         # --- Função HTTP ---------------------------------------------------------------------
 
         # A chave pública do Discord não é segredo: parâmetro String resolvido no deploy.
         # O token do bot não entra nesta função: o que depende do Discord vai para a agendada.
         public_key = ssm.StringParameter.value_for_string_parameter(self, PUBLIC_KEY_PARAM)
+        # O ID do proprietário também não é segredo: autoriza os comandos de administração.
+        owner_id = ssm.StringParameter.value_for_string_parameter(self, OWNER_ID_PARAM)
         http_fn = lambda_.Function(
             self,
             "HttpFunction",
@@ -224,6 +255,7 @@ class PriestessStack(Stack):
                 "CATALOG_BUCKET": bucket.bucket_name,
                 "DISCORD_PUBLIC_KEY": public_key,
                 "SCHEDULED_FUNCTION": scheduled_fn.function_name,
+                "OWNER_ID": owner_id,
             },
             log_group=logs.LogGroup(
                 self,

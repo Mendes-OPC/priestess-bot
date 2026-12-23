@@ -10,7 +10,7 @@ import logging
 from typing import Any, Protocol
 
 from priestess.domain.errors import DomainError, InfrastructureError
-from priestess.handlers.commands import COMPONENTS, ROUTES
+from priestess.handlers.commands import COMPONENTS, OWNER_COMMANDS, ROUTES
 from priestess.handlers.interaction import (
     APPLICATION_COMMAND,
     MESSAGE_COMPONENT,
@@ -26,6 +26,7 @@ logger = logging.getLogger("priestess.http")
 logger.setLevel(logging.INFO)
 
 TRY_AGAIN = "⚠️ Não consegui registrar agora. Tente de novo em alguns segundos."
+OWNER_ONLY = "Só o proprietário do bot pode usar este comando."
 
 
 class Verifier(Protocol):
@@ -33,10 +34,11 @@ class Verifier(Protocol):
 
 
 class InteractionApp:
-    def __init__(self, verifier: Verifier, services: Services, clock: Clock) -> None:
+    def __init__(self, verifier: Verifier, services: Services, clock: Clock, owner_id: str) -> None:
         self._verifier = verifier
         self._services = services
         self._clock = clock
+        self._owner_id = owner_id
 
     def handle(self, event: dict[str, Any], request_id: str = "") -> dict[str, Any]:
         """request_id (o da Lambda) é o correlation id: vai no log e na mensagem de erro."""
@@ -73,6 +75,11 @@ class InteractionApp:
             return private_message("Comando desconhecido. Ele pode ter sido removido.")
         if not interaction.guild_id:
             return private_message("Os jogos só funcionam dentro de um servidor.")
+        if interaction.command in OWNER_COMMANDS and (
+            not self._owner_id or interaction.user_id != self._owner_id
+        ):
+            logger.warning(json.dumps({**log, "result": "not_owner"}))
+            return private_message(OWNER_ONLY)
         try:
             response = handler(interaction, self._services)
         except DomainError as exc:

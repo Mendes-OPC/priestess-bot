@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from priestess.handlers import arkdle, ranking
+from priestess.handlers import arkdle, ranking, seasons
 from priestess.handlers.interaction import SUB_COMMAND, Interaction
 from priestess.handlers.services import Services
 
@@ -43,6 +43,8 @@ class Command:
     handler: Handler | None = None
     """Para comando sem subcomandos (ex.: /ranking)."""
     options: tuple[Option, ...] = ()
+    owner_only: bool = False
+    """Só o proprietário do bot: registrado só no servidor de teste e conferido no backend."""
 
 
 COMMANDS: tuple[Command, ...] = (
@@ -72,6 +74,24 @@ COMMANDS: tuple[Command, ...] = (
             ),
         ),
     ),
+    Command(
+        "temporada",
+        "Temporadas do ranking (proprietário)",
+        subcommands=(
+            Subcommand(
+                "criar",
+                "Cadastra uma temporada e agenda o fim",
+                seasons.create,
+                (
+                    Option("id", "Identificador, ex.: 2027-t1", max_length=40),
+                    Option("inicio", "Primeiro dia (DD/MM/AAAA)", max_length=10),
+                    Option("fim", "Último dia (DD/MM/AAAA)", max_length=10),
+                ),
+            ),
+            Subcommand("listar", "Mostra as temporadas cadastradas", seasons.list_all),
+        ),
+        owner_only=True,
+    ),
 )
 
 COMPONENTS: dict[str, Handler] = {ranking.BUTTON_PREFIX: ranking.next_page}
@@ -91,10 +111,15 @@ def _option(opt: Option) -> dict[str, Any]:
     return data
 
 
-def registration_payload() -> list[dict[str, Any]]:
-    """Corpo do PUT /applications/{id}/commands (substitui todos os comandos de uma vez)."""
+def registration_payload(include_owner: bool = False) -> list[dict[str, Any]]:
+    """Corpo do PUT /applications/{id}/commands (substitui todos os comandos de uma vez).
+
+    Os comandos do proprietário só entram quando pedidos, e só num servidor (nunca global).
+    """
     payload = []
     for cmd in COMMANDS:
+        if cmd.owner_only and not include_owner:
+            continue
         if cmd.subcommands:
             options = [
                 {
@@ -107,19 +132,23 @@ def registration_payload() -> list[dict[str, Any]]:
             ]
         else:
             options = [_option(o) for o in cmd.options]
-        payload.append(
-            {
-                "name": cmd.name,
-                "description": cmd.description,
-                "type": 1,
-                "contexts": [0],  # só em servidores
-                "options": options,
-            }
-        )
+        entry: dict[str, Any] = {
+            "name": cmd.name,
+            "description": cmd.description,
+            "type": 1,
+            "contexts": [0],  # só em servidores
+            "options": options,
+        }
+        if cmd.owner_only:
+            # Esconde o comando de quem não é administrador. Não é a autorização: quem decide
+            # é o backend, comparando com o ID do proprietário.
+            entry["default_member_permissions"] = "0"
+        payload.append(entry)
     return payload
 
 
 ROUTES: dict[tuple[str, str], Handler] = {}
+OWNER_COMMANDS = frozenset(c.name for c in COMMANDS if c.owner_only)
 for _cmd in COMMANDS:
     if _cmd.handler:
         ROUTES[(_cmd.name, "")] = _cmd.handler
