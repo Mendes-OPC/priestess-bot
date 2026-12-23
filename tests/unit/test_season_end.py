@@ -3,6 +3,7 @@
 import random
 from datetime import UTC, date, datetime, timedelta
 
+from priestess.application.arkdle_round import ArkdleRound
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
@@ -75,9 +76,8 @@ def build(*seasons, guilds=None, discord=None, rows=3):
     arkdle = Arkdle()
     repo = Seasons(*seasons)
     setup = GuildSetupService(guilds, discord, clock)
-    rounds = RoundService(
-        guilds, repo, arkdle, Catalog(), discord, setup, clock, ArkdleTexts(), random.Random(1)
-    )
+    game = ArkdleRound(arkdle, Catalog(), setup, ArkdleTexts(), random.Random(1))
+    rounds = RoundService(guilds, repo, setup, clock, [game], ArkdleTexts())
     ranking = RankingService(repo, Ranking(rows), discord, clock)
     service = SeasonEndService(
         repo, guilds, rounds, ranking, setup, OwnerAlerts(discord, "owner"), clock, SeasonTexts()

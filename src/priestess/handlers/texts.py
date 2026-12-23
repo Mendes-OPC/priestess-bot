@@ -37,7 +37,7 @@ def format_hint(hint: Hint) -> str:
 
 
 class ArkdleTexts:
-    """Implementa a porta RoundTexts do agendador."""
+    """Textos da rodada do Arkdle e do ciclo diário (portas ArkdleTextsPort e CycleTexts)."""
 
     def opened(self, session: ArkdleSession) -> str:
         first = session.answer.hints[0]

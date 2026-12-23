@@ -82,3 +82,39 @@ Meta: o Arkdle sem nenhuma etapa manual de operação. Depois disso, Guess Who.
     mantida, "Desconhecido" é dica válida (teste em `test_arkdle.py`). Autor: Gabriel Mendes (documento v0.6).
 
 Regra: uma seção do documento só fecha depois que o código correspondente existir.
+
+## Plano 3 (24/12/2026–02/01/2027, ~3–4 h/dia): Guess Who
+
+Meta: o Guess Who no ar nos dois servidores, com as garantias do Arkdle (multi-Guild, snapshot,
+idempotência, filas de falha). Requisitos: seção 6 do Mestre. Acervo legado em
+`Priestess-Bot-Dev/original` (360 operadores, 1.057 imagens), fora do repositório.
+O roteiro de teste do Arkdle (até 01/01) segue em paralelo; correções dele têm prioridade.
+
+Decisões (confirmadas em 23/12):
+- Generalizar agora o ciclo de rodada (laço por Guild, falhas, relatório, publicação), não duplicar
+  `RoundService`. Cada jogo fornece só abrir/fechar uma Guild.
+- Imagens enviadas por ferramenta local (perfil `priestess`), não por comando do Discord: 1.057
+  arquivos não cabem num anexo. Chave pelo conteúdo (SHA-256): nunca sobrescreve, duplicata é
+  detectada de graça. O catálogo JSON segue por `/catalogo enviar`.
+- A obscurecida é gerada pela ferramenta a partir da original (as pastas legadas divergem: 23 só
+  em `original`, 21 só em `obscured`).
+- Sorteio: operador pela regra dos 7 dias; imagem do operador ao acaso.
+
+14. (24/12) Domínio e ciclo comum: extrair de `RoundService` o ciclo de rodada; `domain/guess_who.py`
+    (catálogo com imagens, snapshot com chave/VersionId/SHA-256, uma tentativa, 10 pontos,
+    normalização e aliases de `domain/text.py`).
+    **Feito** em 23/12: `application/rounds.py` (ciclo com `DailyGame`), `application/arkdle_round.py`,
+    `domain/guess_who.py` (nome fora do catálogo não gasta a tentativa, como no Arkdle).
+15. (26/12) Acervo: `tools/sync_guess_who.py` (obscurece, envia original e obscurecida com chave
+    por SHA-256, gera o catálogo); `/catalogo enviar` com opção `jogo`, validando que as imagens
+    existem; `s3:PutObject` em `guess-who/*` para o grupo `Operators`.
+16. (27/12) Persistência: sessão e participação única condicional; pontos em `GUESS_WHO` e no geral
+    na mesma transação; teste de concorrência com moto.
+17. (28/12) Abertura: a Lambda agendada lê a obscurecida, confere o SHA-256 e publica como anexo
+    (multipart) em #guess-who; falha reaproveita a sessão; `FAILED_TO_START` ao esgotar.
+18. (30/12) Palpite e revelação: `/guess-who palpite` com resposta efêmera, sem anúncio público;
+    às 22h, revelação com a imagem original e o número de acertos; `/ranking escopo:guess-who`;
+    o fim de temporada inclui o Guess Who.
+19. (31/12) `/guess-who encerrar revelar|cancelar` (Gerenciar Servidor, autor registrado, sem
+    encerramento repetido).
+20. (02/01) Deploy, teste nos dois servidores, seção do Guess Who no documento e README.

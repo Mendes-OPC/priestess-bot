@@ -19,6 +19,7 @@ from priestess.adapters.s3.catalog import S3ArkdleCatalog
 from priestess.adapters.s3.catalog_store import S3CatalogStore
 from priestess.adapters.system_clock import SystemClock
 from priestess.application.arkdle import ArkdleService
+from priestess.application.arkdle_round import ArkdleRound
 from priestess.application.catalog_admin import CatalogPublisher, CatalogStatusQuery
 from priestess.application.installs import GuildInstallService
 from priestess.application.owner import OwnerAlerts
@@ -68,14 +69,13 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     guilds = DynamoGuildRepository(dynamodb, table)
     seasons = DynamoSeasonRepository(dynamodb, table)
     setup = GuildSetupService(guilds, discord, clock)
+    arkdle = ArkdleRound(DynamoArkdleRepository(dynamodb, table), catalog, setup, ArkdleTexts())
     rounds = RoundService(
         guilds=guilds,
         seasons=seasons,
-        arkdle=DynamoArkdleRepository(dynamodb, table),
-        catalog=catalog,
-        discord=discord,
         setup=setup,
         clock=clock,
+        games=[arkdle],
         texts=ArkdleTexts(),
         owner=owner,
     )

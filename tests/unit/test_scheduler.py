@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
+from priestess.application.arkdle_round import ArkdleRound
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import NoSeasonError, RankingService
 from priestess.application.rounds import RoundService
@@ -151,17 +152,8 @@ def build(guilds, discord, now=OPEN_AT, seasons=(SEASON,)):
     clock = Clock(now)
     arkdle = Arkdle()
     setup = GuildSetupService(guilds, discord, clock)
-    service = RoundService(
-        guilds,
-        Seasons(*seasons),
-        arkdle,
-        Catalog(),
-        discord,
-        setup,
-        clock,
-        ArkdleTexts(),
-        random.Random(1),
-    )
+    game = ArkdleRound(arkdle, Catalog(), setup, ArkdleTexts(), random.Random(1))
+    service = RoundService(guilds, Seasons(*seasons), setup, clock, [game], ArkdleTexts())
     return service, arkdle
 
 
@@ -249,14 +241,13 @@ def test_sem_temporada_avisa_o_proprietario():
     discord = OwnerDiscord()
     clock = Clock(OPEN_AT)
     guilds = Guilds(GuildConfig("g"))
+    setup = GuildSetupService(guilds, discord, clock)
     service = RoundService(
         guilds,
         Seasons(),
-        Arkdle(),
-        Catalog(),
-        discord,
-        GuildSetupService(guilds, discord, clock),
+        setup,
         clock,
+        [ArkdleRound(Arkdle(), Catalog(), setup, ArkdleTexts())],
         ArkdleTexts(),
         owner=OwnerAlerts(discord, "dono"),
     )
@@ -389,3 +380,41 @@ def test_sem_permissao_mas_ainda_no_servidor_continua_falha():
     service, _ = build(guilds, Discord(forbidden={"g"}))
     report = service.open_rounds(OPEN_AT)
     assert "g" in report.failed and guilds.items["g"].active is True
+
+
+# --- Ciclo com mais de um jogo -----------------------------------------------------------------
+
+
+class BrokenGame:
+    name = "quebrado"
+
+    def __init__(self):
+        self.calls = 0
+
+    def open_guild(self, config, day, season, now):
+        self.calls += 1
+        raise ConflictError("falhou")
+
+    def close_guild(self, config, guild_id, day):
+        raise ConflictError("falhou")
+
+
+def test_um_jogo_com_erro_nao_impede_o_outro_na_mesma_guild():
+    guilds, discord = Guilds(GuildConfig("g")), Discord()
+    clock = Clock(OPEN_AT)
+    setup = GuildSetupService(guilds, discord, clock)
+    arkdle, broken = Arkdle(), BrokenGame()
+    arkdle_game = ArkdleRound(arkdle, Catalog(), setup, ArkdleTexts(), random.Random(1))
+    service = RoundService(
+        guilds, Seasons(SEASON), setup, clock, [broken, arkdle_game], ArkdleTexts()
+    )
+
+    report = service.open_rounds(OPEN_AT)
+
+    assert broken.calls == 1
+    assert arkdle.get_session("g", OPEN_AT.date()).status is SessionStatus.ACTIVE
+    assert report.done == [] and report.failed["g"].startswith("quebrado: ConflictError")
+
+    closing = service.close_rounds(CLOSE_AT)
+    assert "quebrado" in closing.failed["g"]
+    assert arkdle.get_session("g", OPEN_AT.date()).status is SessionStatus.COMPLETED
