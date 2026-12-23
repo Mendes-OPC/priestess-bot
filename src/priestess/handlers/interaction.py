@@ -1,13 +1,16 @@
 """Leitura do payload de interação do Discord e montagem das respostas."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 PING = 1
 APPLICATION_COMMAND = 2
+MESSAGE_COMPONENT = 3
 
 PONG = 1
 CHANNEL_MESSAGE = 4
+DEFERRED_CHANNEL_MESSAGE = 5
+DEFERRED_UPDATE_MESSAGE = 6
 EPHEMERAL = 1 << 6
 
 SUB_COMMAND = 1
@@ -19,9 +22,13 @@ class Interaction:
     guild_id: str | None
     user_id: str
     display_name: str
-    command: str
-    subcommand: str | None
-    options: dict[str, Any]
+    command: str = ""
+    subcommand: str | None = None
+    options: dict[str, Any] = field(default_factory=dict)
+    custom_id: str = ""
+    application_id: str = ""
+    token: str = ""
+    """Token da interação: autentica o follow-up por 15 min. Nunca vai para o log."""
 
 
 def parse(payload: dict[str, Any]) -> Interaction:
@@ -44,6 +51,9 @@ def parse(payload: dict[str, Any]) -> Interaction:
         command=data.get("name", ""),
         subcommand=subcommand,
         options=options,
+        custom_id=data.get("custom_id", ""),
+        application_id=str(payload.get("application_id", "")),
+        token=payload.get("token", ""),
     )
 
 
@@ -56,3 +66,13 @@ def private_message(content: str) -> dict[str, Any]:
         "type": CHANNEL_MESSAGE,
         "data": {"content": content, "flags": EPHEMERAL, "allowed_mentions": {"parse": []}},
     }
+
+
+def deferred_private() -> dict[str, Any]:
+    """ "Pensando..." privado: o trabalho assíncrono edita a resposta depois."""
+    return {"type": DEFERRED_CHANNEL_MESSAGE, "data": {"flags": EPHEMERAL}}
+
+
+def deferred_update() -> dict[str, Any]:
+    """Clique em botão: a mensagem atual será editada pelo trabalho assíncrono."""
+    return {"type": DEFERRED_UPDATE_MESSAGE}

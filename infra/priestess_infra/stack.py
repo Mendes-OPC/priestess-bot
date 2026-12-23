@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from aws_cdk import (
@@ -8,25 +9,40 @@ from aws_cdk import (
     Tags,
 )
 from aws_cdk import aws_apigatewayv2 as apigw
+from aws_cdk import aws_cloudwatch as cloudwatch
+from aws_cdk import aws_cloudwatch_actions as cw_actions
 from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_lambda_destinations as destinations
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_s3 as s3
+from aws_cdk import aws_scheduler as scheduler
+from aws_cdk import aws_sns as sns
+from aws_cdk import aws_sns_subscriptions as subscriptions
+from aws_cdk import aws_sqs as sqs
 from aws_cdk import aws_ssm as ssm
 from aws_cdk.aws_apigatewayv2_integrations import HttpLambdaIntegration
 from constructs import Construct
 
 LAMBDA_BUILD = Path(__file__).resolve().parents[2] / "build" / "lambda"
 PUBLIC_KEY_PARAM = "/priestess/discord/public-key"
+BOT_TOKEN_PARAM = "/priestess/discord/bot-token"
+TIMEZONE = "America/Sao_Paulo"
+
+# Ações do DynamoDB usadas pelo código (seção 9): sem Scan, Delete nem BatchWrite.
+# TransactWriteItems é autorizado item a item por Put/Update/ConditionCheck.
+TABLE_ACTIONS = [
+    "dynamodb:GetItem",
+    "dynamodb:Query",
+    "dynamodb:PutItem",
+    "dynamodb:UpdateItem",
+    "dynamodb:ConditionCheckItem",
+]
 
 
 class PriestessStack(Stack):
-    """Stack única do MVP.
-
-    Dia 5: DynamoDB, S3 de catálogos, Lambda HTTP e API Gateway.
-    Dia 6: Lambda agendada, EventBridge Scheduler, filas de falha e alarmes (ADR-007).
-    """
+    """Stack única do MVP: dados, as duas Lambdas (ADR-002), agendador e falhas (ADR-007)."""
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
@@ -34,6 +50,9 @@ class PriestessStack(Stack):
 
         if not (LAMBDA_BUILD / "priestess").is_dir():
             raise SystemExit("Pacote da Lambda ausente: rode 'python tools/build_lambda.py'.")
+        code = lambda_.Code.from_asset(str(LAMBDA_BUILD))
+
+        # --- Dados --------------------------------------------------------------------------
 
         # Tabela única (seção 7.2). Os nomes batem com adapters/dynamodb/table.py.
         table = dynamodb.Table(
@@ -53,6 +72,10 @@ class PriestessStack(Stack):
             partition_key=dynamodb.Attribute(name="GSI1PK", type=dynamodb.AttributeType.STRING),
             sort_key=dynamodb.Attribute(name="GSI1SK", type=dynamodb.AttributeType.STRING),
         )
+        table_access = iam.PolicyStatement(
+            actions=TABLE_ACTIONS,
+            resources=[table.table_arn, f"{table.table_arn}/index/*"],
+        )
 
         # Catálogos e mídia (seção 8): privado, versionado, criptografado, só HTTPS.
         bucket = s3.Bucket(
@@ -65,23 +88,142 @@ class PriestessStack(Stack):
             removal_policy=RemovalPolicy.RETAIN,
         )
 
-        # A chave pública do Discord não é segredo: parâmetro String resolvido no deploy.
-        # O token do bot (SecureString) não entra nesta função: ela só responde interações.
-        public_key = ssm.StringParameter.value_for_string_parameter(self, PUBLIC_KEY_PARAM)
+        # --- Alarmes ------------------------------------------------------------------------
 
+        # E-mail opcional: cdk deploy -c alarm_email=voce@exemplo.com (a AWS pede confirmação).
+        alarm_topic = sns.Topic(self, "Alarms")
+        alarm_email = self.node.try_get_context("alarm_email")
+        if alarm_email:
+            alarm_topic.add_subscription(subscriptions.EmailSubscription(alarm_email))
+
+        def alarm(name: str, metric: cloudwatch.IMetric, description: str) -> None:
+            created = cloudwatch.Alarm(
+                self,
+                name,
+                metric=metric,
+                threshold=0,
+                comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+                evaluation_periods=1,
+                treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+                alarm_description=description,
+            )
+            created.add_alarm_action(cw_actions.SnsAction(alarm_topic))
+
+        # --- Função agendada (rodadas e trabalho assíncrono) ---------------------------------
+
+        # Camada de execução (ADR-007): a Lambda aceitou o evento e o código falhou.
+        execution_failures = sqs.Queue(
+            self,
+            "ScheduledExecutionFailures",
+            retention_period=Duration.days(14),
+            enforce_ssl=True,
+        )
+        scheduled_fn = lambda_.Function(
+            self,
+            "ScheduledFunction",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            architecture=lambda_.Architecture.ARM_64,
+            handler="priestess.handlers.scheduled.lambda_handler",
+            code=code,
+            memory_size=512,
+            timeout=Duration.minutes(5),  # laço sequencial pelas Guilds (seção 6.2)
+            environment={
+                "TABLE_NAME": table.table_name,
+                "CATALOG_BUCKET": bucket.bucket_name,
+                # Só o nome do parâmetro: o token é lido do SSM na inicialização (seção 9).
+                "BOT_TOKEN_PARAM": BOT_TOKEN_PARAM,
+            },
+            retry_attempts=2,
+            # O token do follow-up de /ranking vale 15 min, e a abertura tardia é descartada
+            # pelo próprio código depois de 1 h: 30 min cobre as retentativas sem passar disso.
+            max_event_age=Duration.minutes(30),
+            on_failure=destinations.SqsDestination(execution_failures),
+            log_group=logs.LogGroup(
+                self,
+                "ScheduledLogs",
+                retention=logs.RetentionDays.ONE_MONTH,
+                removal_policy=RemovalPolicy.DESTROY,
+            ),
+        )
+        scheduled_fn.add_to_role_policy(table_access)
+        bucket.grant_read(scheduled_fn, "catalogs/*")
+        scheduled_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:GetParameter"],
+                resources=[
+                    self.format_arn(
+                        service="ssm",
+                        resource="parameter",
+                        resource_name=BOT_TOKEN_PARAM.lstrip("/"),
+                    )
+                ],
+            )
+        )
+
+        # --- Agendamentos (seção 6.2, ADR-004) -----------------------------------------------
+
+        # Camada de entrega (ADR-007): o Scheduler não conseguiu invocar a Lambda.
+        delivery_failures = sqs.Queue(
+            self,
+            "SchedulerDeliveryFailures",
+            retention_period=Duration.days(14),
+            enforce_ssl=True,
+        )
+        scheduler_role = iam.Role(
+            self,
+            "SchedulerRole",
+            assumed_by=iam.ServicePrincipal("scheduler.amazonaws.com"),
+        )
+        scheduled_fn.grant_invoke(scheduler_role)
+        delivery_failures.grant_send_messages(scheduler_role)
+
+        def schedule(name: str, hour: int, action: str, max_age: Duration) -> None:
+            scheduler.CfnSchedule(
+                self,
+                name,
+                schedule_expression=f"cron(0 {hour} * * ? *)",
+                schedule_expression_timezone=TIMEZONE,
+                flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
+                target=scheduler.CfnSchedule.TargetProperty(
+                    arn=scheduled_fn.function_arn,
+                    role_arn=scheduler_role.role_arn,
+                    # A data da rodada sai do horário programado, não do relógio da execução.
+                    input=json.dumps(
+                        {"action": action, "scheduled_time": "<aws.scheduler.scheduled-time>"}
+                    ),
+                    retry_policy=scheduler.CfnSchedule.RetryPolicyProperty(
+                        maximum_event_age_in_seconds=int(max_age.to_seconds()),
+                        maximum_retry_attempts=5,
+                    ),
+                    dead_letter_config=scheduler.CfnSchedule.DeadLetterConfigProperty(
+                        arn=delivery_failures.queue_arn
+                    ),
+                ),
+            )
+
+        # Abertura com idade máxima curta: melhor não abrir do que abrir fora de hora.
+        schedule("OpenRounds", 12, "open_rounds", Duration.minutes(15))
+        schedule("CloseRounds", 22, "close_rounds", Duration.hours(1))
+
+        # --- Função HTTP ---------------------------------------------------------------------
+
+        # A chave pública do Discord não é segredo: parâmetro String resolvido no deploy.
+        # O token do bot não entra nesta função: o que depende do Discord vai para a agendada.
+        public_key = ssm.StringParameter.value_for_string_parameter(self, PUBLIC_KEY_PARAM)
         http_fn = lambda_.Function(
             self,
             "HttpFunction",
             runtime=lambda_.Runtime.PYTHON_3_12,
             architecture=lambda_.Architecture.ARM_64,
             handler="priestess.handlers.http.lambda_handler",
-            code=lambda_.Code.from_asset(str(LAMBDA_BUILD)),
+            code=code,
             memory_size=512,
             timeout=Duration.seconds(5),  # o Discord desiste em 3 s
             environment={
                 "TABLE_NAME": table.table_name,
                 "CATALOG_BUCKET": bucket.bucket_name,
                 "DISCORD_PUBLIC_KEY": public_key,
+                "SCHEDULED_FUNCTION": scheduled_fn.function_name,
             },
             log_group=logs.LogGroup(
                 self,
@@ -90,21 +232,9 @@ class PriestessStack(Stack):
                 removal_policy=RemovalPolicy.DESTROY,
             ),
         )
-        # Só o que o palpite usa (seção 9): sem Scan, Delete nem BatchWrite.
-        # TransactWriteItems é autorizado item a item por Put/Update/ConditionCheck.
-        http_fn.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=[
-                    "dynamodb:GetItem",
-                    "dynamodb:Query",
-                    "dynamodb:PutItem",
-                    "dynamodb:UpdateItem",
-                    "dynamodb:ConditionCheckItem",
-                ],
-                resources=[table.table_arn, f"{table.table_arn}/index/*"],
-            )
-        )
+        http_fn.add_to_role_policy(table_access)
         bucket.grant_read(http_fn, "catalogs/*")
+        scheduled_fn.grant_invoke(http_fn)  # trabalho assíncrono (seção 6)
 
         api = apigw.HttpApi(self, "Api", create_default_stage=False)
         api.add_stage(
@@ -119,6 +249,27 @@ class PriestessStack(Stack):
             integration=HttpLambdaIntegration("Interactions", http_fn),
         )
 
+        # --- Alarmes do MVP (seção 11) -------------------------------------------------------
+
+        period = Duration.minutes(5)
+        alarm(
+            "DeliveryFailuresAlarm",
+            delivery_failures.metric_approximate_number_of_messages_visible(period=period),
+            "O Scheduler não entregou um evento à função agendada.",
+        )
+        alarm(
+            "ExecutionFailuresAlarm",
+            execution_failures.metric_approximate_number_of_messages_visible(period=period),
+            "A função agendada falhou depois de todas as retentativas.",
+        )
+        alarm(
+            "ScheduledErrorsAlarm",
+            scheduled_fn.metric_errors(period=period),
+            "Erro na função agendada.",
+        )
+        alarm("HttpErrorsAlarm", http_fn.metric_errors(period=period), "Erro na função HTTP.")
+
         CfnOutput(self, "InteractionsUrl", value=f"{api.api_endpoint}/interactions")
         CfnOutput(self, "TableName", value=table.table_name)
         CfnOutput(self, "AssetsBucket", value=bucket.bucket_name)
+        CfnOutput(self, "ScheduledFunctionName", value=scheduled_fn.function_name)

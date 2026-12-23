@@ -1,14 +1,16 @@
 """Repositório DynamoDB do Arkdle: itens e transações das seções 7.2 a 7.4."""
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import UTC, date, datetime
-from decimal import Decimal
+from datetime import date, datetime
 from typing import Any
 
-from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import BotoCoreError, ClientError
 
+from priestess.adapters.dynamodb.codec import cancellation_codes as _cancellation_codes
+from priestess.adapters.dynamodb.codec import des as _des
+from priestess.adapters.dynamodb.codec import infra as _infra
+from priestess.adapters.dynamodb.codec import is_conditional_failure as _is_conditional_failure
+from priestess.adapters.dynamodb.codec import iso, parse_iso, query_all
+from priestess.adapters.dynamodb.codec import ser as _ser
 from priestess.adapters.dynamodb.table import GSI1PK, GSI1SK, PK, SK
 from priestess.domain.arkdle import (
     ArkdleSession,
@@ -28,9 +30,6 @@ ALL = "ALL"
 MAX_SCORE_RETRIES = 3
 _MAX_SCORE = 9_999_999_999
 
-_serializer = TypeSerializer()
-_deserializer = TypeDeserializer()
-
 
 # --- Chaves ------------------------------------------------------------------------------------
 
@@ -47,39 +46,12 @@ def rank_pk(guild_id: str, season_id: str, scope: str) -> str:
     return f"RANK#{guild_id}#{season_id}#{scope}"
 
 
-def iso(moment: datetime) -> str:
-    """UTC com largura fixa, para que a ordem de texto seja a ordem do tempo."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
-
-
-def parse_iso(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=UTC)
-
-
 def ranking_key(score: int, reached_at: datetime, user_id: str) -> str:
     """Ordem crescente = maior pontuação, depois quem chegou primeiro, depois menor user_id."""
     return f"{_MAX_SCORE - score:010d}#{iso(reached_at)}#{user_id.zfill(20)}"
 
 
 # --- Conversões --------------------------------------------------------------------------------
-
-
-def _ser(item: dict[str, Any]) -> dict[str, Any]:
-    return {k: _serializer.serialize(v) for k, v in item.items() if v is not None}
-
-
-def _des(item: dict[str, Any]) -> dict[str, Any]:
-    return {k: _plain(_deserializer.deserialize(v)) for k, v in item.items()}
-
-
-def _plain(value: Any) -> Any:
-    if isinstance(value, Decimal):
-        return int(value)
-    if isinstance(value, list):
-        return [_plain(v) for v in value]
-    if isinstance(value, dict):
-        return {k: _plain(v) for k, v in value.items()}
-    return value
 
 
 def _operator_to_item(op: Operator) -> dict[str, Any]:
@@ -118,24 +90,6 @@ def _participation_from_item(item: dict[str, Any]) -> Participation:
         guesses=tuple(item.get("guesses", [])),
         points=item.get("points", 0),
     )
-
-
-@contextmanager
-def _infra(action: str) -> Iterator[None]:
-    """Falha do DynamoDB vira InfrastructureError, nunca "não encontrado"."""
-    try:
-        yield
-    except (ClientError, BotoCoreError) as exc:
-        raise InfrastructureError(f"DynamoDB falhou em {action}: {exc}") from exc
-
-
-def _cancellation_codes(exc: ClientError) -> list[str]:
-    reasons = exc.response.get("CancellationReasons", [])
-    return [r.get("Code", "None") for r in reasons]
-
-
-def _is_conditional_failure(exc: ClientError) -> bool:
-    return exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException"
 
 
 # --- Repositório -------------------------------------------------------------------------------
@@ -242,6 +196,29 @@ class DynamoArkdleRepository:
             ),
         )
         return {i["item_id"]: parse_iso(i["last_used_at"]) for i in items}
+
+    def reveal_pending(self, guild_id: str, round_date: date) -> bool:
+        with _infra("reveal_pending"):
+            resp = self._db.get_item(
+                TableName=self._table,
+                Key=_ser({PK: session_pk(guild_id, round_date), SK: "META"}),
+                ProjectionExpression="#s, reveal_message_id",
+                ExpressionAttributeNames={"#s": "status"},
+                ConsistentRead=True,
+            )
+        item = _des(resp.get("Item", {}))
+        return item.get("status") == SessionStatus.COMPLETED.value and not item.get(
+            "reveal_message_id"
+        )
+
+    def mark_revealed(self, guild_id: str, round_date: date, message_id: str) -> None:
+        with _infra("mark_revealed"):
+            self._db.update_item(
+                TableName=self._table,
+                Key=_ser({PK: session_pk(guild_id, round_date), SK: "META"}),
+                UpdateExpression="SET reveal_message_id = :m",
+                ExpressionAttributeValues=_ser({":m": message_id}),
+            )
 
     # Participação ------------------------------------------------------------------------------
 
@@ -429,7 +406,7 @@ class DynamoArkdleRepository:
         if points:
             old = current["score"] if current else 0
             new = old + points
-            sets += ["score = :new", "reached_at = :now", "#rsk = :rkey"]
+            sets += ["score = :new", "reached_at = :now", "#rsk = :rkey", "rank_key = :rkey"]
             values |= {":new": new, ":now": iso(now), ":rkey": ranking_key(new, now, p.user_id)}
             adds.append("wins :one")
             values[":one"] = 1
@@ -444,7 +421,10 @@ class DynamoArkdleRepository:
             sets += [
                 "score = if_not_exists(score, :zero)",
                 "reached_at = if_not_exists(reached_at, :now)",
-                "#rsk = if_not_exists(#rsk, :rkey)",
+                # rank_key guarda a chave atual mesmo quando o jogador sai do índice (7.3):
+                # regravar GSI1SK a partir dela devolve o jogador ao ranking.
+                "#rsk = if_not_exists(rank_key, :rkey)",
+                "rank_key = if_not_exists(rank_key, :rkey)",
             ]
             values |= {":zero": 0, ":now": iso(now), ":rkey": initial}
             condition = None
@@ -464,15 +444,4 @@ class DynamoArkdleRepository:
         return {"Update": spec}
 
     def _query(self, action: str, **kwargs: Any) -> list[dict[str, Any]]:
-        items: list[dict[str, Any]] = []
-        start: dict[str, Any] | None = None
-        while True:
-            params = {"TableName": self._table, **kwargs}
-            if start:
-                params["ExclusiveStartKey"] = start
-            with _infra(action):
-                resp = self._db.query(**params)
-            items.extend(_des(i) for i in resp.get("Items", []))
-            start = resp.get("LastEvaluatedKey")
-            if not start:
-                return items
+        return query_all(self._db, self._table, action, **kwargs)

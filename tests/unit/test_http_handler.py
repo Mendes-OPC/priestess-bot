@@ -15,6 +15,7 @@ from priestess.domain.errors import InfrastructureError
 from priestess.handlers.commands import ROUTES, registration_payload
 from priestess.handlers.http import TRY_AGAIN, InteractionApp
 from priestess.handlers.interaction import EPHEMERAL
+from priestess.handlers.services import Services
 
 NOW = datetime(2026, 12, 22, 16, 0, tzinfo=UTC)
 DAY = date(2026, 12, 22)
@@ -52,10 +53,20 @@ class Repo:
         self.players[outcome.participation.user_id] = outcome.participation
 
 
-def app(repo=None):
-    service = ArkdleService(repo or Repo(), Catalog(), Clock())
+class Jobs:
+    def __init__(self, fail=False):
+        self.sent, self.fail = [], fail
+
+    def submit(self, job):
+        if self.fail:
+            raise InfrastructureError("Lambda fora")
+        self.sent.append(job)
+
+
+def app(repo=None, jobs=None):
+    services = Services(ArkdleService(repo or Repo(), Catalog(), Clock()), jobs or Jobs())
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
-    return InteractionApp(verifier, service, Clock())
+    return InteractionApp(verifier, services, Clock())
 
 
 def event(payload, *, key=KEY, ts=None, b64=False):
@@ -146,5 +157,62 @@ def test_comando_fora_de_servidor():
 
 
 def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
-    registered = {(c["name"], o["name"]) for c in registration_payload() for o in c["options"]}
-    assert registered == set(ROUTES) == {("arkdle", "palpite"), ("arkdle", "dicas")}
+    registered = set()
+    for c in registration_payload():
+        subs = [o["name"] for o in c["options"] if o["type"] == 1]
+        registered |= {(c["name"], sub) for sub in subs} or {(c["name"], "")}
+    assert registered == set(ROUTES)
+    assert registered == {("arkdle", "palpite"), ("arkdle", "dicas"), ("ranking", "")}
+
+
+def test_acerto_dispara_anuncio_sem_revelar_o_operador():
+    jobs = Jobs()
+    app(jobs=jobs).handle(event(command("palpite", operador="chen")))
+    assert jobs.sent == [
+        {"action": "announce_win", "guild_id": "g", "display_name": "doutor", "attempts": 1}
+    ]
+
+
+def test_falha_no_anuncio_nao_tira_o_acerto():
+    content = reply(app(jobs=Jobs(fail=True)).handle(event(command("palpite", operador="chen"))))
+    assert "Acertou" in content
+
+
+def ranking_command(**options):
+    payload = command("x", **options)
+    payload["data"] = {
+        "name": "ranking",
+        "options": [{"type": 3, "name": k, "value": v} for k, v in options.items()],
+    }
+    return payload | {"application_id": "app", "token": "tok"}
+
+
+def test_ranking_responde_deferido_e_envia_o_trabalho():
+    jobs = Jobs()
+    resp = app(jobs=jobs).handle(event(ranking_command(escopo="arkdle")))
+    assert json.loads(resp["body"]) == {"type": 5, "data": {"flags": EPHEMERAL}}
+    assert jobs.sent[0] | {} == {
+        "action": "ranking",
+        "guild_id": "g",
+        "user_id": "u1",
+        "scope": "ARKDLE",
+        "cursor": None,
+        "application_id": "app",
+        "token": "tok",
+    }
+
+
+def test_botao_de_proxima_pagina_leva_o_cursor():
+    jobs = Jobs()
+    payload = {
+        "type": 3,
+        "guild_id": "g",
+        "member": {"user": {"id": "u1", "username": "doutor"}},
+        "data": {"custom_id": "rank:ALL:9999999969#2026#0001"},
+        "application_id": "app",
+        "token": "tok",
+    }
+    resp = app(jobs=jobs).handle(event(payload))
+    assert json.loads(resp["body"]) == {"type": 6}
+    assert jobs.sent[0]["scope"] == "ALL"
+    assert jobs.sent[0]["cursor"] == "9999999969#2026#0001"

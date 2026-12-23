@@ -1,0 +1,109 @@
+"""Despacho da Lambda agendada."""
+
+from datetime import UTC, datetime
+
+import pytest
+
+from priestess.application.ranking import NoSeasonError, RankingPage
+from priestess.application.rounds import RoundReport
+from priestess.domain.guild import GuildConfig
+from priestess.handlers.scheduled import RoundsFailedError, ScheduledApp
+
+
+class Rounds:
+    def __init__(self, report):
+        self.report, self.calls = report, []
+
+    def open_rounds(self, at):
+        self.calls.append(("open", at))
+        return self.report
+
+    def close_rounds(self, at):
+        self.calls.append(("close", at))
+        return self.report
+
+
+class Ranking:
+    def __init__(self, error=None):
+        self.error = error
+
+    def page(self, g, u, scope, cursor):
+        if self.error:
+            raise self.error
+        return RankingPage(scope, "T1", (), None, None)
+
+
+class Discord:
+    def __init__(self):
+        self.edits, self.posts = [], []
+
+    def edit_original(self, app, token, payload):
+        self.edits.append((app, token, payload))
+
+    def post_message(self, channel, content):
+        self.posts.append((channel, content))
+        return "m"
+
+
+class Guilds:
+    def get(self, gid):
+        return GuildConfig(gid, {"arkdle": "c1"})
+
+
+def app(report=None, ranking=None):
+    discord = Discord()
+    rounds = Rounds(report or RoundReport(done=["g"]))
+    return ScheduledApp(rounds, None, ranking or Ranking(), Guilds(), discord), rounds, discord
+
+
+def test_usa_o_horario_programado_do_evento():
+    a, rounds, _ = app()
+    a.handle({"action": "open_rounds", "scheduled_time": "2026-12-22T15:00:00Z"})
+    assert rounds.calls == [("open", datetime(2026, 12, 22, 15, 0, tzinfo=UTC))]
+
+
+def test_falha_em_alguma_guild_faz_a_lambda_retentar():
+    a, _, _ = app(RoundReport(done=["a"], failed={"b": "erro"}))
+    with pytest.raises(RoundsFailedError):
+        a.handle({"action": "close_rounds", "scheduled_time": "2026-12-23T01:00:00Z"})
+
+
+def test_ranking_edita_a_resposta_deferida():
+    a, _, discord = app()
+    job = {
+        "action": "ranking",
+        "guild_id": "g",
+        "user_id": "u",
+        "scope": "ALL",
+        "cursor": None,
+        "application_id": "app",
+        "token": "tok",
+    }
+    a.handle(job)
+    assert discord.edits[0][:2] == ("app", "tok")
+
+
+def test_ranking_sem_temporada_mostra_a_mensagem():
+    a, _, discord = app(ranking=Ranking(NoSeasonError("Não há temporada em andamento.")))
+    a.handle(
+        {
+            "action": "ranking",
+            "guild_id": "g",
+            "user_id": "u",
+            "scope": "ALL",
+            "application_id": "app",
+            "token": "tok",
+        }
+    )
+    assert discord.edits[0][2]["content"] == "Não há temporada em andamento."
+
+
+def test_anuncio_de_acerto_vai_para_o_canal_do_arkdle():
+    a, _, discord = app()
+    a.handle({"action": "announce_win", "guild_id": "g", "display_name": "**x**", "attempts": 2})
+    assert discord.posts[0][0] == "c1" and "\\*\\*x\\*\\*" in discord.posts[0][1]
+
+
+def test_acao_desconhecida_falha():
+    with pytest.raises(ValueError):
+        app()[0].handle({"action": "nada"})

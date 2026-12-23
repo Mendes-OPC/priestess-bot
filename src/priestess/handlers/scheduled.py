@@ -1,0 +1,103 @@
+"""Lambda agendada: rodadas (Scheduler às 12h e 22h) e o trabalho assíncrono (seções 6 e 10.1).
+
+Eventos aceitos:
+- {"action": "open_rounds" | "close_rounds", "scheduled_time": "<aws.scheduler.scheduled-time>"}
+- {"action": "setup", "guild_id": "..."}
+- {"action": "ranking", ...} e {"action": "announce_win", ...}, enviados pela função HTTP.
+
+Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
+tentativas, manda o evento para a fila de destino de falha (ADR-007).
+"""
+
+import json
+import logging
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from priestess.application.ranking import RankingService
+from priestess.application.rounds import RoundReport, RoundService
+from priestess.application.setup import GuildSetupService
+from priestess.domain.errors import DomainError, PriestessError
+from priestess.handlers import texts
+from priestess.ports.discord import DiscordGateway
+from priestess.ports.guild_repository import GuildRepository
+
+logger = logging.getLogger("priestess.scheduled")
+logger.setLevel(logging.INFO)
+
+
+class RoundsFailedError(PriestessError):
+    """Alguma Guild falhou: a execução termina com erro para a Lambda retentar."""
+
+
+@dataclass(frozen=True)
+class ScheduledApp:
+    rounds: RoundService
+    setup: GuildSetupService
+    ranking: RankingService
+    guilds: GuildRepository
+    discord: DiscordGateway
+
+    def handle(self, event: dict[str, Any]) -> dict[str, Any]:
+        action = event.get("action")
+        if action == "open_rounds":
+            return self._report(action, self.rounds.open_rounds(_scheduled(event)))
+        if action == "close_rounds":
+            return self._report(action, self.rounds.close_rounds(_scheduled(event)))
+        if action == "setup":
+            config = self.setup.ensure(event["guild_id"])
+            return {"action": action, "complete": config.setup_complete}
+        if action == "ranking":
+            return self._ranking(event)
+        if action == "announce_win":
+            return self._announce_win(event)
+        raise ValueError(f"Ação desconhecida: {action!r}")
+
+    def _report(self, action: str, report: RoundReport) -> dict[str, Any]:
+        summary = {
+            "action": action,
+            "done": len(report.done),
+            "skipped": report.skipped,
+            "failed": report.failed,
+        }
+        logger.info(json.dumps(summary, ensure_ascii=False))
+        if report.failed:
+            raise RoundsFailedError(json.dumps(summary, ensure_ascii=False))
+        return summary
+
+    def _ranking(self, event: dict[str, Any]) -> dict[str, Any]:
+        try:
+            page = self.ranking.page(
+                event["guild_id"], event["user_id"], event["scope"], event.get("cursor")
+            )
+            payload = texts.ranking_message(page)
+        except DomainError as exc:
+            payload = {"content": str(exc), "components": []}
+        self.discord.edit_original(event["application_id"], event["token"], payload)
+        return {"action": "ranking", "scope": event["scope"]}
+
+    def _announce_win(self, event: dict[str, Any]) -> dict[str, Any]:
+        config = self.guilds.get(event["guild_id"])
+        channel = config.channel("arkdle") if config else None
+        if channel:
+            content = texts.win_announcement(event["display_name"], int(event["attempts"]))
+            self.discord.post_message(channel, content)
+        return {"action": "announce_win", "posted": bool(channel)}
+
+
+def _scheduled(event: dict[str, Any]) -> datetime:
+    """Horário programado do Scheduler (ISO-8601 com Z), nunca o relógio da execução."""
+    return datetime.fromisoformat(event["scheduled_time"].replace("Z", "+00:00"))
+
+
+_app: ScheduledApp | None = None
+
+
+def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
+    global _app
+    if _app is None:
+        from priestess.handlers.wiring import build_scheduled_app
+
+        _app = build_scheduled_app()
+    return _app.handle(event)

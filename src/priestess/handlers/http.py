@@ -9,16 +9,17 @@ import json
 import logging
 from typing import Any, Protocol
 
-from priestess.application.arkdle import ArkdleService
 from priestess.domain.errors import DomainError, InfrastructureError
-from priestess.handlers.commands import ROUTES
+from priestess.handlers.commands import COMPONENTS, ROUTES
 from priestess.handlers.interaction import (
     APPLICATION_COMMAND,
+    MESSAGE_COMPONENT,
     PING,
     PONG,
     parse,
     private_message,
 )
+from priestess.handlers.services import Services
 from priestess.ports.clock import Clock
 
 logger = logging.getLogger("priestess.http")
@@ -32,9 +33,9 @@ class Verifier(Protocol):
 
 
 class InteractionApp:
-    def __init__(self, verifier: Verifier, arkdle: ArkdleService, clock: Clock) -> None:
+    def __init__(self, verifier: Verifier, services: Services, clock: Clock) -> None:
         self._verifier = verifier
-        self._arkdle = arkdle
+        self._services = services
         self._clock = clock
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
@@ -53,22 +54,26 @@ class InteractionApp:
         payload = json.loads(raw)
         if payload.get("type") == PING:
             return _http(200, {"type": PONG})
-        if payload.get("type") != APPLICATION_COMMAND:
+        if payload.get("type") not in (APPLICATION_COMMAND, MESSAGE_COMPONENT):
             return _http(400, {"error": "tipo de interação não suportado"})
-        return _http(200, self._command(payload))
+        return _http(200, self._dispatch(payload))
 
-    def _command(self, payload: dict[str, Any]) -> dict[str, Any]:
+    def _dispatch(self, payload: dict[str, Any]) -> dict[str, Any]:
         interaction = parse(payload)
-        route = (interaction.command, interaction.subcommand or "")
-        handler = ROUTES.get(route)
-        log = {"command": "/".join(route), "guild_id": interaction.guild_id}
+        if interaction.type == MESSAGE_COMPONENT:
+            name = interaction.custom_id.split(":", 1)[0]
+            handler = COMPONENTS.get(name)
+        else:
+            name = "/".join(filter(None, (interaction.command, interaction.subcommand)))
+            handler = ROUTES.get((interaction.command, interaction.subcommand or ""))
+        log = {"command": name, "guild_id": interaction.guild_id}
         if handler is None:
             logger.warning(json.dumps({**log, "result": "unknown_command"}))
             return private_message("Comando desconhecido. Ele pode ter sido removido.")
         if not interaction.guild_id:
             return private_message("Os jogos só funcionam dentro de um servidor.")
         try:
-            response = handler(interaction, self._arkdle)
+            response = handler(interaction, self._services)
         except DomainError as exc:
             logger.info(json.dumps({**log, "result": type(exc).__name__}))
             return private_message(str(exc))

@@ -62,7 +62,9 @@ semana 2.
 5. Primeiro deploy: handler HTTP (Ed25519, deferido), API Gateway, Lambda, DynamoDB. **Feito** em 23/12:
    stack `PriestessBot` em sa-east-1, comandos registrados no servidor de teste e `/arkdle` testado no
    Discord. Até o Dia 6 a rodada é aberta com `tools/open_round.py`.
-6. Agendador, DLQs, alarmes, temporada e `/ranking`.
+6. Agendador, DLQs, alarmes, temporada e `/ranking`. **Código pronto** em 23/12 (`application/rounds.py`,
+   `setup.py`, `ranking.py`, `handlers/scheduled.py`, documento v0.4); falta o deploy. Pendentes:
+   `/temporada criar` com agendamento de fim, webhook de instalação e detecção de bot removido.
 7. Diagrama, custos, revisão do documento, README.
 
 Regra: uma seção do documento só fecha depois que o código correspondente existir.

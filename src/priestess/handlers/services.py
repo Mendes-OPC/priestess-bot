@@ -1,0 +1,12 @@
+"""Dependências que os handlers de comando recebem, montadas na raiz de composição."""
+
+from dataclasses import dataclass
+
+from priestess.application.arkdle import ArkdleService
+from priestess.ports.discord import AsyncWork
+
+
+@dataclass(frozen=True)
+class Services:
+    arkdle: ArkdleService
+    async_work: AsyncWork

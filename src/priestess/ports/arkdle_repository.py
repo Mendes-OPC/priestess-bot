@@ -53,3 +53,9 @@ class ArkdleRepository(Protocol):
     ) -> None:
         """Grava o palpite e, quando houver, a pontuação, em uma única transação (seção 7.4)."""
         ...
+
+    def reveal_pending(self, guild_id: str, round_date: date) -> bool:
+        """A sessão está encerrada e a revelação ainda não foi publicada?"""
+        ...
+
+    def mark_revealed(self, guild_id: str, round_date: date, message_id: str) -> None: ...

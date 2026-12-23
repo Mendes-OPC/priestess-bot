@@ -2,9 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 
-import boto3
 import pytest
-from moto import mock_aws
 
 from priestess.adapters.dynamodb.arkdle_repository import (
     DynamoArkdleRepository,
@@ -12,7 +10,6 @@ from priestess.adapters.dynamodb.arkdle_repository import (
     score_pk,
     session_pk,
 )
-from priestess.adapters.dynamodb.table import create_table_kwargs
 from priestess.domain.arkdle import (
     ArkdleSession,
     Operator,
@@ -26,7 +23,8 @@ from priestess.domain.arkdle import (
 from priestess.domain.errors import ConflictError, InfrastructureError
 from priestess.domain.selection import Selection, SelectionReason
 
-TABLE = "priestess-test"
+from .conftest import TABLE
+
 GUILD = "111111111111111111"
 USER = "222222222222222222"
 DAY = date(2026, 12, 22)
@@ -50,17 +48,8 @@ NORMAL = Selection("chen", SelectionReason.NORMAL, None)
 
 
 @pytest.fixture
-def aws(monkeypatch):
-    for var, value in {
-        "AWS_ACCESS_KEY_ID": "testing",
-        "AWS_SECRET_ACCESS_KEY": "testing",
-        "AWS_DEFAULT_REGION": "sa-east-1",
-    }.items():
-        monkeypatch.setenv(var, value)
-    with mock_aws():
-        client = boto3.client("dynamodb", region_name="sa-east-1")
-        client.create_table(**create_table_kwargs(TABLE))
-        yield client
+def aws(dynamodb):
+    return dynamodb
 
 
 @pytest.fixture

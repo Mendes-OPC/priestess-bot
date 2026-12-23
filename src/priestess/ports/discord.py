@@ -1,0 +1,40 @@
+"""Porta da API REST do Discord, usada pelo trabalho assíncrono e pelo agendador."""
+
+from typing import Any, Protocol
+
+from priestess.domain.errors import InfrastructureError
+
+TEXT_CHANNEL = 0
+CATEGORY_CHANNEL = 4
+
+
+class DiscordNotFoundError(InfrastructureError):
+    """Recurso não existe mais (canal apagado, membro que saiu)."""
+
+
+class DiscordForbiddenError(InfrastructureError):
+    """Sem permissão, ou o bot foi removido da Guild."""
+
+
+class DiscordGateway(Protocol):
+    def channel_exists(self, channel_id: str) -> bool: ...
+
+    def create_channel(
+        self, guild_id: str, name: str, kind: int, parent_id: str | None = None
+    ) -> str: ...
+
+    def post_message(self, channel_id: str, content: str) -> str:
+        """Publica sem menções e devolve o ID da mensagem."""
+        ...
+
+    def is_member(self, guild_id: str, user_id: str) -> bool: ...
+
+    def edit_original(self, application_id: str, token: str, payload: dict[str, Any]) -> None:
+        """Edita a resposta deferida de uma interação (webhook válido por 15 min)."""
+        ...
+
+
+class AsyncWork(Protocol):
+    def submit(self, job: dict[str, Any]) -> None:
+        """Entrega um trabalho à função agendada, de forma assíncrona (seção 6)."""
+        ...
