@@ -56,6 +56,15 @@ python tools/register_commands.py --guild ID_DO_SERVIDOR_DE_ADMINISTRACAO --owne
 7. Fim de temporada: em 01/01 à 0h, o pódio da `beta-2026-12` sai em #ranking. Sem uma próxima
    temporada cadastrada, o proprietário recebe uma mensagem direta.
 
+## Ler os logs
+
+Os nomes dos grupos de log estão nas saídas `ScheduledLogGroup` e `HttpLogGroup`. Cada execução
+da função agendada termina com um relatório JSON (`done`, `skipped`, `failed`):
+
+```powershell
+aws logs filter-log-events --log-group-name NOME_DO_GRUPO --filter-pattern '"action"' --start-time ((Get-Date).AddHours(-12).ToUniversalTime() - [datetime]'1970-01-01').TotalMilliseconds.ToString('0')
+```
+
 ## Reprocessar uma falha do agendador
 
 As duas filas guardam o evento por 14 dias. Todos os eventos são idempotentes, então reenviar é

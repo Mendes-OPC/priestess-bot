@@ -384,6 +384,9 @@ class PriestessStack(Stack):
         )
 
         CfnOutput(self, "OperatorsGroup", value=operators.group_name)
+        # Nomes dos logs para a operação (o grupo lê os logs, mas não lista os grupos de log).
+        CfnOutput(self, "ScheduledLogGroup", value=scheduled_fn.log_group.log_group_name)
+        CfnOutput(self, "HttpLogGroup", value=http_fn.log_group.log_group_name)
         CfnOutput(self, "InteractionsUrl", value=f"{api.api_endpoint}/interactions")
         CfnOutput(self, "EventsUrl", value=f"{api.api_endpoint}/events")
         CfnOutput(self, "TableName", value=table.table_name)
