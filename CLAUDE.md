@@ -78,5 +78,7 @@ Meta: o Arkdle sem nenhuma etapa manual de operação. Depois disso, Guess Who.
     usa o perfil `priestess` (usuário do grupo), não a root. Falta rodar o roteiro de teste.
 13. (29/12) Folga e fechamento: correções do teste, seções 6.3, 6.4, 9, 12 e 15 do documento, README.
     Decisões do usuário: autor, direitos autorais, janela de repetição de 7 dias, "Desconhecido" como dica.
+    **Decidido** em 23/12: projeto de fã sem fins comerciais (seção 15 e README), janela de 7 dias
+    mantida, "Desconhecido" é dica válida (teste em `test_arkdle.py`). Autor: Gabriel Mendes (documento v0.6).
 
 Regra: uma seção do documento só fecha depois que o código correspondente existir.

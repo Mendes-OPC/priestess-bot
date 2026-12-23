@@ -103,3 +103,9 @@ falhas e o roteiro de teste estão em [docs/operacao.md](docs/operacao.md).
 
 Com 100 servidores ativos, a estimativa fica em torno de US$ 1 por mês. O custo acompanha o uso:
 sem jogadores, fica perto de zero.
+
+## Direitos autorais
+
+Projeto de fã, sem fins comerciais. Arknights, seus nomes, imagens e músicas pertencem à
+Hypergryph/Yostar. O bot é privado e sem monetização, e qualquer material é removido se os detentores
+dos direitos pedirem.

@@ -100,6 +100,13 @@ def test_dicas_vazias_nao_contam_e_seguem_a_ordem():
     ]
 
 
+def test_desconhecido_e_dica_valida():
+    # Decisão de 23/12: "Desconhecido" é dado real do lore (nacionalidade, infecção) e ajuda.
+    misterio = op("m", "Mistério", nationality="Desconhecido")
+    assert ("nationality", "Desconhecido") in [(h.field, h.value) for h in misterio.hints]
+    assert len(misterio.hints) == len(HINT_FIELDS)
+
+
 def test_indisponivel_nao_entra_no_sorteio():
     catalog = OperatorCatalog([AMIYA, Operator("off", "Off", FULL, available=False)])
     assert catalog.eligible_ids() == ["amiya"]
