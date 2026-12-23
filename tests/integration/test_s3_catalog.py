@@ -8,6 +8,7 @@ import pytest
 from moto import mock_aws
 
 from priestess.adapters.s3.catalog import ARKDLE_KEY, S3ArkdleCatalog
+from priestess.adapters.s3.catalog_store import S3CatalogStore
 from priestess.domain.errors import InfrastructureError
 
 BUCKET = "priestess-catalogs-test"
@@ -102,3 +103,17 @@ def test_s3_fora_usa_o_ultimo_valido_por_24h(s3):
 def test_sem_catalogo_e_erro_de_infraestrutura(s3):
     with pytest.raises(InfrastructureError):
         S3ArkdleCatalog(s3, BUCKET, Clock()).get()
+
+
+def test_cada_envio_vira_uma_versao_e_o_cache_ve_a_nova(s3):
+    s3.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
+    store = S3CatalogStore(s3, BUCKET)
+    assert store.describe("arkdle") is None
+    v1 = store.put("arkdle", json.dumps(doc("Amiya")).encode())
+    v2 = store.put("arkdle", json.dumps(doc("Amiya", "Kaltsit")).encode())
+    assert v1 and v2 and v1 != v2
+    info = store.describe("arkdle")
+    assert info.version_id == v2 and info.size > 0
+    versions = s3.list_object_versions(Bucket=BUCKET, Prefix=ARKDLE_KEY)["Versions"]
+    assert len(versions) == 2
+    assert len(S3ArkdleCatalog(s3, BUCKET, Clock()).get()) == 2

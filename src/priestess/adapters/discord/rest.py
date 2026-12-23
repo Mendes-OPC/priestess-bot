@@ -4,17 +4,24 @@ import json
 import logging
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from typing import Any
 
 from priestess.domain.errors import InfrastructureError
-from priestess.ports.discord import DiscordForbiddenError, DiscordNotFoundError
+from priestess.ports.discord import (
+    AttachmentRejectedError,
+    DiscordForbiddenError,
+    DiscordNotFoundError,
+)
 
 API = "https://discord.com/api/v10"
 USER_AGENT = "DiscordBot (priestess-bot, 0.1)"
 MAX_RATE_LIMIT_WAIT = 5.0
 NO_MENTIONS = {"parse": []}
+CDN_HOSTS = frozenset({"cdn.discordapp.com", "media.discordapp.net"})
+"""Só se baixa anexo daqui: a URL vem do payload e não pode apontar para outro lugar (SSRF)."""
 
 logger = logging.getLogger("priestess.discord")
 
@@ -77,6 +84,22 @@ class DiscordRest:
         channel = self._call("POST", "/users/@me/channels", {"recipient_id": user_id})["id"]
         return self.post_message(channel, content)
 
+    def fetch_attachment(self, url: str, max_bytes: int) -> bytes:
+        _check_cdn(url)
+        request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with self._open(request, 10.0) as resp:
+                final = resp.geturl() if hasattr(resp, "geturl") else url
+                _check_cdn(final)  # um redirecionamento também precisa ficar no CDN
+                body = resp.read(max_bytes + 1)
+        except urllib.error.HTTPError as exc:
+            raise InfrastructureError(f"CDN do Discord respondeu {exc.code}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise InfrastructureError(f"CDN do Discord indisponível: {exc}") from exc
+        if len(body) > max_bytes:
+            raise AttachmentRejectedError(f"O arquivo passa de {max_bytes // 1024} KB.")
+        return body
+
     def edit_original(self, application_id: str, token: str, payload: dict[str, Any]) -> None:
         # O webhook da interação se autentica pelo próprio token da interação, não pelo do bot.
         path = f"/webhooks/{application_id}/{token}/messages/@original"
@@ -115,3 +138,9 @@ class DiscordRest:
             except (urllib.error.URLError, TimeoutError) as exc:
                 raise InfrastructureError(f"Discord indisponível: {exc}") from exc
         raise InfrastructureError("Discord limitou as requisições (429).")
+
+
+def _check_cdn(url: str) -> None:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or parts.hostname not in CDN_HOSTS:
+        raise AttachmentRejectedError("O anexo precisa vir do próprio Discord.")

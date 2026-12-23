@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from priestess.application.arkdle import ArkdleService
+from priestess.application.catalog_admin import CatalogStatusQuery
 from priestess.application.installs import GuildInstallService
 from priestess.application.seasons import SeasonQueries
 from priestess.ports.discord import AsyncWork
@@ -14,3 +15,4 @@ class Services:
     async_work: AsyncWork
     seasons: SeasonQueries
     installs: GuildInstallService
+    catalog: CatalogStatusQuery

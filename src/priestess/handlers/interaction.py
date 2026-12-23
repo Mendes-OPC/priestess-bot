@@ -29,6 +29,11 @@ class Interaction:
     application_id: str = ""
     token: str = ""
     """Token da interação: autentica o follow-up por 15 min. Nunca vai para o log."""
+    attachments: dict[str, dict[str, Any]] = field(default_factory=dict)
+    """Anexos enviados em opções do tipo arquivo, por ID (data.resolved.attachments)."""
+
+    def attachment(self, option: str) -> dict[str, Any] | None:
+        return self.attachments.get(str(self.options.get(option, "")))
 
 
 def parse(payload: dict[str, Any]) -> Interaction:
@@ -54,6 +59,7 @@ def parse(payload: dict[str, Any]) -> Interaction:
         custom_id=data.get("custom_id", ""),
         application_id=str(payload.get("application_id", "")),
         token=payload.get("token", ""),
+        attachments=(data.get("resolved") or {}).get("attachments") or {},
     )
 
 

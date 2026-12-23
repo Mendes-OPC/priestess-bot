@@ -9,6 +9,7 @@ from nacl.signing import SigningKey
 
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.application.arkdle import ArkdleService
+from priestess.application.catalog_admin import CatalogStatus
 from priestess.application.installs import GuildInstallService
 from priestess.application.seasons import SeasonQueries
 from priestess.domain.arkdle import ArkdleSession, Operator, OperatorCatalog, Participation
@@ -74,6 +75,11 @@ class SeasonRepo:
         return self.seasons
 
 
+class CatalogQuery:
+    def status(self):
+        return CatalogStatus(178, 170, "v3", NOW)
+
+
 class GuildRepo:
     def __init__(self, fail=False):
         self.ensured, self.fail = [], fail
@@ -91,6 +97,7 @@ def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None):
         jobs,
         SeasonQueries(seasons or SeasonRepo(), Clock()),
         GuildInstallService(guilds or GuildRepo(), jobs, Clock()),
+        CatalogQuery(),
     )
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
     return InteractionApp(verifier, services, Clock(), owner_id)
@@ -197,6 +204,8 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
         ("ranking", ""),
         ("temporada", "criar"),
         ("temporada", "listar"),
+        ("catalogo", "enviar"),
+        ("catalogo", "status"),
     }
 
 
@@ -361,3 +370,55 @@ def test_evento_sem_assinatura_valida_e_401():
     bad = install_event()
     bad["headers"] = {}
     assert app().handle(bad)["statusCode"] == 401
+
+
+def catalog_command(sub, filename="operators.json", size=1000, user="owner"):
+    payload = season_command(sub, user=user)
+    payload["data"]["name"] = "catalogo"
+    if sub == "enviar":
+        payload["data"]["options"][0]["options"] = [{"type": 11, "name": "arquivo", "value": "a1"}]
+        url = "https://cdn.discordapp.com/attachments/1/2/operators.json?ex=1"
+        payload["data"]["resolved"] = {
+            "attachments": {"a1": {"id": "a1", "filename": filename, "size": size, "url": url}}
+        }
+    return payload
+
+
+def test_enviar_catalogo_defere_e_entrega_a_url_do_anexo():
+    jobs = Jobs()
+    resp = app(jobs=jobs).handle(event(catalog_command("enviar")))
+    assert json.loads(resp["body"])["type"] == 5
+    assert jobs.sent[0]["action"] == "upload_catalog"
+    assert jobs.sent[0]["url"].startswith("https://cdn.discordapp.com/")
+
+
+@pytest.mark.parametrize(
+    ("filename", "size", "expected"),
+    [("operators.txt", 10, ".json"), ("operators.json", 2 * 1024 * 1024, "1024 KB")],
+)
+def test_enviar_catalogo_recusa_antes_de_baixar(filename, size, expected):
+    jobs = Jobs()
+    content = reply(app(jobs=jobs).handle(event(catalog_command("enviar", filename, size))))
+    assert expected in content and not jobs.sent
+
+
+def test_status_do_catalogo():
+    content = reply(app().handle(event(catalog_command("status"))))
+    assert "178 (170 disponíveis" in content and "`v3`" in content
+
+
+def test_catalogo_e_so_do_proprietario():
+    assert reply(app().handle(event(catalog_command("status", user="u1")))) == OWNER_ONLY
+
+
+def test_opcao_de_arquivo_e_registrada_como_anexo():
+    cmds = {c["name"]: c for c in registration_payload(include_owner=True)}
+    enviar = next(o for o in cmds["catalogo"]["options"] if o["name"] == "enviar")
+    assert enviar["options"] == [
+        {
+            "type": 11,
+            "name": "arquivo",
+            "description": "O operators.json completo",
+            "required": True,
+        }
+    ]

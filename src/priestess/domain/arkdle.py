@@ -129,6 +129,23 @@ class OperatorCatalog:
         """IDs que podem ser sorteados em uma nova rodada."""
         return [op.id for op in self._by_id.values() if op.available]
 
+    def ids(self) -> set[str]:
+        return set(self._by_id)
+
+
+MIN_AVAILABLE = REPEAT_WINDOW.days + 1
+"""Com menos que isso, a janela sem repetição não tem como ser respeitada."""
+
+
+def check_publishable(catalog: OperatorCatalog) -> None:
+    """Regra extra para um catálogo novo enviado pelo proprietário."""
+    available = len(catalog.eligible_ids())
+    if available < MIN_AVAILABLE:
+        raise InvalidCatalogError(
+            f"O catálogo precisa de pelo menos {MIN_AVAILABLE} operadores disponíveis "
+            f"(tem {available})."
+        )
+
 
 def parse_catalog(data: object) -> OperatorCatalog:
     """Lê o JSON do catálogo (seção 8.2 da arquitetura) e valida por inteiro.

@@ -8,11 +8,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from priestess.handlers import arkdle, ranking, seasons
+from priestess.handlers import arkdle, catalog, ranking, seasons
 from priestess.handlers.interaction import SUB_COMMAND, Interaction
 from priestess.handlers.services import Services
 
 STRING = 3
+ATTACHMENT = 11
 
 Handler = Callable[[Interaction, Services], dict[str, Any]]
 
@@ -25,6 +26,7 @@ class Option:
     max_length: int = 100
     choices: tuple[tuple[str, str], ...] = ()
     """(nome exibido, valor)."""
+    type: int = STRING
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,20 @@ COMMANDS: tuple[Command, ...] = (
         ),
         owner_only=True,
     ),
+    Command(
+        "catalogo",
+        "Catálogo de operadores do Arkdle (proprietário)",
+        subcommands=(
+            Subcommand(
+                "enviar",
+                "Valida e publica um novo operators.json",
+                catalog.upload,
+                (Option("arquivo", "O operators.json completo", type=ATTACHMENT),),
+            ),
+            Subcommand("status", "Mostra a versão em uso", catalog.status),
+        ),
+        owner_only=True,
+    ),
 )
 
 COMPONENTS: dict[str, Handler] = {ranking.BUTTON_PREFIX: ranking.next_page}
@@ -99,14 +115,14 @@ COMPONENTS: dict[str, Handler] = {ranking.BUTTON_PREFIX: ranking.next_page}
 
 def _option(opt: Option) -> dict[str, Any]:
     data: dict[str, Any] = {
-        "type": STRING,
+        "type": opt.type,
         "name": opt.name,
         "description": opt.description,
         "required": opt.required,
     }
     if opt.choices:
         data["choices"] = [{"name": n, "value": v} for n, v in opt.choices]
-    else:
+    elif opt.type == STRING:
         data["max_length"] = opt.max_length
     return data
 

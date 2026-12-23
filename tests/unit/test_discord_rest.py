@@ -8,7 +8,11 @@ import pytest
 
 from priestess.adapters.discord.rest import DiscordRest
 from priestess.domain.errors import InfrastructureError
-from priestess.ports.discord import DiscordForbiddenError, DiscordNotFoundError
+from priestess.ports.discord import (
+    AttachmentRejectedError,
+    DiscordForbiddenError,
+    DiscordNotFoundError,
+)
 
 
 class Resp(io.BytesIO):
@@ -90,3 +94,65 @@ def test_mensagem_direta_abre_o_canal_e_publica():
 def test_bot_no_servidor_so_falha_quando_nao_e_mais_membro():
     rest = DiscordRest("T", Opener({"id": "g"}, http_error(403), http_error(404)))
     assert [rest.bot_in_guild("g") for _ in range(3)] == [True, False, False]
+
+
+class RawResp(io.BytesIO):
+    def __init__(self, body, url):
+        super().__init__(body)
+        self.url = url
+
+    def geturl(self):
+        return self.url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+CDN = "https://cdn.discordapp.com/attachments/1/2/operators.json?ex=1"
+
+
+def test_anexo_baixado_do_cdn_sem_o_token_do_bot():
+    seen = []
+
+    def opener(request, timeout):
+        seen.append(request)
+        return RawResp(b'{"version": 1}', CDN)
+
+    assert DiscordRest("T", opener).fetch_attachment(CDN, 100) == b'{"version": 1}'
+    assert seen[0].get_header("Authorization") is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://cdn.discordapp.com/a.json",
+        "https://exemplo.com/a.json",
+        "https://cdn.discordapp.com.evil.com/a.json",
+        "https://169.254.169.254/latest/meta-data",
+    ],
+)
+def test_anexo_fora_do_cdn_e_recusado_sem_requisicao(url):
+    def opener(request, timeout):
+        raise AssertionError("não deveria abrir a URL")
+
+    with pytest.raises(AttachmentRejectedError):
+        DiscordRest("T", opener).fetch_attachment(url, 100)
+
+
+def test_redirecionamento_para_fora_do_cdn_e_recusado():
+    def opener(request, timeout):
+        return RawResp(b"x", "https://exemplo.com/a.json")
+
+    with pytest.raises(AttachmentRejectedError):
+        DiscordRest("T", opener).fetch_attachment(CDN, 100)
+
+
+def test_anexo_grande_demais_e_recusado():
+    def opener(request, timeout):
+        return RawResp(b"x" * 101, CDN)
+
+    with pytest.raises(AttachmentRejectedError, match="KB"):
+        DiscordRest("T", opener).fetch_attachment(CDN, 100)

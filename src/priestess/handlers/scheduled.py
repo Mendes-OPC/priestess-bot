@@ -5,7 +5,8 @@ Eventos aceitos:
 - {"action": "end_season", "season_id": "...", "scheduled_time": "..."}, agendamento único.
   A abertura das 12h também processa fins pendentes (recuperação, seção 6.4).
 - {"action": "setup", "guild_id": "..."}
-- {"action": "ranking" | "announce_win" | "create_season", ...}, enviados pela função HTTP.
+- {"action": "ranking" | "announce_win" | "create_season" | "upload_catalog", ...}, enviados
+  pela função HTTP.
 
 Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
 tentativas, manda o evento para a fila de destino de falha (ADR-007).
@@ -17,6 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from priestess.application.catalog_admin import CatalogPublisher
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundReport, RoundService
 from priestess.application.season_end import SeasonEndService
@@ -45,6 +47,7 @@ class ScheduledApp:
     discord: DiscordGateway
     seasons: SeasonCreator
     season_end: SeasonEndService
+    catalog: CatalogPublisher
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
@@ -67,6 +70,8 @@ class ScheduledApp:
             return self._announce_win(event)
         if action == "create_season":
             return self._create_season(event)
+        if action == "upload_catalog":
+            return self._upload_catalog(event)
         raise ValueError(f"Ação desconhecida: {action!r}")
 
     def _report(self, action: str, report: RoundReport) -> dict[str, Any]:
@@ -115,6 +120,16 @@ class ScheduledApp:
         self.discord.edit_original(event["application_id"], event["token"], {"content": content})
         logger.info(json.dumps({"action": "create_season", "season_id": season.season_id}))
         return {"action": "create_season", "created": created}
+
+    def _upload_catalog(self, event: dict[str, Any]) -> dict[str, Any]:
+        try:
+            result = self.catalog.publish(event["url"])
+            content, published = texts.catalog_published(result), True
+        except DomainError as exc:
+            content, published = texts.catalog_rejected(str(exc)), False
+        self.discord.edit_original(event["application_id"], event["token"], {"content": content})
+        logger.info(json.dumps({"action": "upload_catalog", "published": published}))
+        return {"action": "upload_catalog", "published": published}
 
 
 def _scheduled(event: dict[str, Any]) -> datetime:

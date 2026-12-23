@@ -4,8 +4,10 @@ from datetime import UTC, datetime
 
 import pytest
 
+from priestess.application.catalog_admin import PublishResult
 from priestess.application.ranking import NoSeasonError, RankingPage
 from priestess.application.rounds import RoundReport
+from priestess.domain.arkdle import InvalidCatalogError
 from priestess.domain.guild import GuildConfig
 from priestess.domain.season import InvalidSeasonError
 from priestess.handlers.scheduled import RoundsFailedError, ScheduledApp, unqualified_arn
@@ -71,7 +73,18 @@ class SeasonEnd:
         return self.report
 
 
-def app(report=None, ranking=None, seasons=None, season_end=None):
+class Publisher:
+    def __init__(self, error=None):
+        self.error, self.urls = error, []
+
+    def publish(self, url):
+        if self.error:
+            raise self.error
+        self.urls.append(url)
+        return PublishResult(180, 172, "v4", ("nova",), (), True)
+
+
+def app(report=None, ranking=None, seasons=None, season_end=None, publisher=None):
     discord = Discord()
     rounds = Rounds(report or RoundReport(done=["g"]))
     scheduled = ScheduledApp(
@@ -82,6 +95,7 @@ def app(report=None, ranking=None, seasons=None, season_end=None):
         discord,
         seasons or Seasons(),
         season_end or SeasonEnd(),
+        publisher or Publisher(),
     )
     return scheduled, rounds, discord
 
@@ -182,3 +196,25 @@ def test_abertura_processa_fins_pendentes_antes_e_falha_junto():
     with pytest.raises(RoundsFailedError, match="fim:g"):
         a.handle({"action": "open_rounds", "scheduled_time": "2026-12-22T15:00:00Z"})
     assert ending.calls and rounds.calls  # a abertura acontece mesmo com o fim falhando
+
+
+CATALOG_JOB = {
+    "action": "upload_catalog",
+    "url": "https://cdn/x.json",
+    "application_id": "a",
+    "token": "t",
+}
+
+
+def test_catalogo_publicado_responde_com_resumo():
+    a, _, discord = app()
+    assert a.handle(CATALOG_JOB)["published"] is True
+    content = discord.edits[0][2]["content"]
+    assert "180 operadores" in content and "Novos (1): `nova`" in content
+
+
+def test_catalogo_recusado_mostra_o_motivo():
+    a, _, discord = app(publisher=Publisher(InvalidCatalogError("ID repetido: 'chen'")))
+    assert a.handle(CATALOG_JOB)["published"] is False
+    content = discord.edits[0][2]["content"]
+    assert "recusado; o atual continua valendo" in content and "ID repetido" in content

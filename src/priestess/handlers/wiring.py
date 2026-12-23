@@ -16,8 +16,10 @@ from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog
+from priestess.adapters.s3.catalog_store import S3CatalogStore
 from priestess.adapters.system_clock import SystemClock
 from priestess.application.arkdle import ArkdleService
+from priestess.application.catalog_admin import CatalogPublisher, CatalogStatusQuery
 from priestess.application.installs import GuildInstallService
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
@@ -36,13 +38,15 @@ def build_interaction_app() -> InteractionApp:
     table = os.environ["TABLE_NAME"]
     dynamodb = boto3.client("dynamodb")
     repo = DynamoArkdleRepository(dynamodb, table)
-    catalog = S3ArkdleCatalog(boto3.client("s3"), os.environ["CATALOG_BUCKET"], clock)
+    s3 = boto3.client("s3")
+    catalog = S3ArkdleCatalog(s3, os.environ["CATALOG_BUCKET"], clock)
     async_work = LambdaAsyncWork(boto3.client("lambda"), os.environ["SCHEDULED_FUNCTION"])
     services = Services(
         arkdle=ArkdleService(repo, catalog, clock),
         async_work=async_work,
         seasons=SeasonQueries(DynamoSeasonRepository(dynamodb, table), clock),
         installs=GuildInstallService(DynamoGuildRepository(dynamodb, table), async_work, clock),
+        catalog=CatalogStatusQuery(catalog, S3CatalogStore(s3, os.environ["CATALOG_BUCKET"])),
     )
     verifier = SignatureVerifier(os.environ["DISCORD_PUBLIC_KEY"])
     return InteractionApp(verifier, services, clock, os.environ["OWNER_ID"])
@@ -58,6 +62,9 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     discord = DiscordRest(token)
     owner = OwnerAlerts(discord, os.environ["OWNER_ID"])
 
+    s3 = boto3.client("s3")
+    bucket = os.environ["CATALOG_BUCKET"]
+    catalog = S3ArkdleCatalog(s3, bucket, clock)
     guilds = DynamoGuildRepository(dynamodb, table)
     seasons = DynamoSeasonRepository(dynamodb, table)
     setup = GuildSetupService(guilds, discord, clock)
@@ -65,7 +72,7 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         guilds=guilds,
         seasons=seasons,
         arkdle=DynamoArkdleRepository(dynamodb, table),
-        catalog=S3ArkdleCatalog(boto3.client("s3"), os.environ["CATALOG_BUCKET"], clock),
+        catalog=catalog,
         discord=discord,
         setup=setup,
         clock=clock,
@@ -82,4 +89,5 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     )
     creator = SeasonCreator(seasons, season_end, clock)
     ending = SeasonEndService(seasons, guilds, rounds, ranking, setup, owner, clock, SeasonTexts())
-    return ScheduledApp(rounds, setup, ranking, guilds, discord, creator, ending)
+    publisher = CatalogPublisher(discord, S3CatalogStore(s3, bucket), catalog)
+    return ScheduledApp(rounds, setup, ranking, guilds, discord, creator, ending, publisher)

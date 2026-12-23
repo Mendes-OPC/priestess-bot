@@ -3,6 +3,7 @@
 from datetime import date
 from typing import Any
 
+from priestess.application.catalog_admin import CatalogStatus, PublishResult
 from priestess.application.ranking import RankingPage
 from priestess.application.seasons import SeasonView
 from priestess.domain.arkdle import ArkdleSession, Hint
@@ -153,3 +154,48 @@ def _next_season(season: Season, upcoming: Season | None) -> str:
     if upcoming.starts_at == season.ends_at:
         return f"A temporada **{upcoming.season_id}** começa agora, com o placar zerado."
     return f"A temporada **{upcoming.season_id}** começa em {upcoming.first_day:%d/%m/%Y}."
+
+
+DISCORD_LIMIT = 2000
+
+
+def catalog_status(status: CatalogStatus) -> str:
+    lines = [
+        "**Catálogo do Arkdle**",
+        f"Operadores: {status.total} ({status.available} disponíveis para sorteio)",
+    ]
+    if status.updated_at:
+        lines.append(
+            f"Versão: `{status.version_id or '-'}`, de "
+            f"{status.updated_at.astimezone(GAME_TZ):%d/%m/%Y %H:%M}"
+        )
+    return "\n".join(lines)
+
+
+def catalog_published(result: PublishResult) -> str:
+    lines = [
+        f"✅ Catálogo publicado: {result.total} operadores "
+        f"({result.available} disponíveis). Versão `{result.version_id or '-'}`.",
+    ]
+    if not result.compared:
+        lines.append("Não consegui ler o catálogo anterior para comparar.")
+    else:
+        lines.append(_ids_line("Novos", result.added))
+        lines.append(_ids_line("Removidos", result.removed))
+    lines.append(
+        "As funções passam a usar esta versão em até 5 minutos. Rodadas em andamento não mudam."
+    )
+    return "\n".join(lines)
+
+
+def catalog_rejected(reason: str) -> str:
+    text = f"❌ Catálogo recusado; o atual continua valendo.\n{reason}"
+    return text if len(text) <= DISCORD_LIMIT else text[: DISCORD_LIMIT - 1] + "…"
+
+
+def _ids_line(label: str, ids: tuple[str, ...]) -> str:
+    if not ids:
+        return f"{label}: nenhum"
+    shown = ", ".join(f"`{i}`" for i in ids[:15])
+    more = f" e mais {len(ids) - 15}" if len(ids) > 15 else ""
+    return f"{label} ({len(ids)}): {shown}{more}"

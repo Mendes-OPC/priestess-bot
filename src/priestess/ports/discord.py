@@ -2,7 +2,7 @@
 
 from typing import Any, Protocol
 
-from priestess.domain.errors import InfrastructureError
+from priestess.domain.errors import DomainError, InfrastructureError
 
 TEXT_CHANNEL = 0
 CATEGORY_CHANNEL = 4
@@ -14,6 +14,14 @@ class DiscordNotFoundError(InfrastructureError):
 
 class DiscordForbiddenError(InfrastructureError):
     """Sem permissão, ou o bot foi removido da Guild."""
+
+
+class AttachmentRejectedError(DomainError):
+    """Anexo grande demais ou de origem que não é o CDN do Discord."""
+
+
+class AttachmentFetcher(Protocol):
+    def fetch_attachment(self, url: str, max_bytes: int) -> bytes: ...
 
 
 class DiscordGateway(Protocol):
