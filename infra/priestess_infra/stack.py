@@ -312,6 +312,78 @@ class PriestessStack(Stack):
         )
         alarm("HttpErrorsAlarm", http_fn.metric_errors(period=period), "Erro na função HTTP.")
 
+        # --- Operação (seção 12) ---------------------------------------------------------------
+
+        # Quem opera o bot entra num grupo com o mínimo para o dia a dia, nunca com a conta root.
+        # O deploy não precisa de permissões diretas: o CDK assume os papéis do bootstrap, que já
+        # confiam na conta. Os usuários e as chaves de acesso são criados fora do código.
+        bootstrap_roles = self.format_arn(
+            service="iam",
+            region="",
+            resource="role",
+            resource_name=f"cdk-hnb659fds-*-{self.account}-{self.region}",
+        )
+        operators = iam.Group(self, "Operators")
+        operators.add_managed_policy(
+            iam.ManagedPolicy(
+                self,
+                "OperatorPolicy",
+                description="Deploy pelo CDK e operação do Priestess Bot, sem acesso amplo.",
+                statements=[
+                    iam.PolicyStatement(actions=["sts:AssumeRole"], resources=[bootstrap_roles]),
+                    # Parâmetros do bot: ler o token nas ferramentas e cadastrar parâmetros.
+                    iam.PolicyStatement(
+                        actions=["ssm:GetParameter", "ssm:PutParameter"],
+                        resources=[
+                            self.format_arn(
+                                service="ssm", resource="parameter", resource_name="priestess/*"
+                            )
+                        ],
+                    ),
+                    # Reprocessar um evento da fila de falhas reinvocando a função agendada.
+                    iam.PolicyStatement(
+                        actions=["lambda:InvokeFunction"], resources=[scheduled_fn.function_arn]
+                    ),
+                    iam.PolicyStatement(
+                        actions=[
+                            "sqs:ReceiveMessage",
+                            "sqs:DeleteMessage",
+                            "sqs:GetQueueAttributes",
+                        ],
+                        resources=[delivery_failures.queue_arn, execution_failures.queue_arn],
+                    ),
+                    iam.PolicyStatement(
+                        actions=[
+                            "logs:FilterLogEvents",
+                            "logs:GetLogEvents",
+                            "logs:DescribeLogStreams",
+                            "logs:StartQuery",
+                        ],
+                        resources=[
+                            scheduled_fn.log_group.log_group_arn,
+                            http_fn.log_group.log_group_arn,
+                        ],
+                    ),
+                    iam.PolicyStatement(
+                        actions=["logs:GetQueryResults", "logs:StopQuery"], resources=["*"]
+                    ),
+                    # Inspeção somente leitura: tabela, agendamentos e saídas da stack.
+                    iam.PolicyStatement(
+                        actions=["dynamodb:GetItem", "dynamodb:Query"],
+                        resources=[table.table_arn, f"{table.table_arn}/index/*"],
+                    ),
+                    iam.PolicyStatement(
+                        actions=["scheduler:GetSchedule", "scheduler:ListSchedules"],
+                        resources=["*"],
+                    ),
+                    iam.PolicyStatement(
+                        actions=["cloudformation:DescribeStacks"], resources=[self.stack_id]
+                    ),
+                ],
+            )
+        )
+
+        CfnOutput(self, "OperatorsGroup", value=operators.group_name)
         CfnOutput(self, "InteractionsUrl", value=f"{api.api_endpoint}/interactions")
         CfnOutput(self, "EventsUrl", value=f"{api.api_endpoint}/events")
         CfnOutput(self, "TableName", value=table.table_name)

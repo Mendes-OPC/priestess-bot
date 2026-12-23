@@ -1,0 +1,82 @@
+# Operação
+
+Guia do dia a dia: acesso à AWS, deploy, teste de ponta a ponta e reprocessamento de falhas. Os
+alarmes e a primeira ação de cada um estão na seção 11 do Documento de Arquitetura.
+
+## Acesso à AWS (sem a conta root)
+
+A stack cria o grupo IAM de operadores (saída `OperatorsGroup`). A política dele permite:
+
+- assumir os papéis do bootstrap do CDK, que fazem o deploy;
+- ler e gravar os parâmetros `/priestess/*` no SSM;
+- reinvocar a função agendada e ler e apagar mensagens das duas filas de falha;
+- ler os logs das duas funções, a tabela, os agendamentos e as saídas da stack.
+
+Ela não dá nenhum acesso amplo. O usuário e a chave de acesso ficam fora do código:
+
+1. No console do IAM, crie um usuário (sem acesso ao console) e adicione-o ao grupo da saída
+   `OperatorsGroup`.
+2. Crie uma chave de acesso para uso na CLI e configure um perfil:
+   ```powershell
+   aws configure --profile priestess
+   ```
+3. Use o perfil e confira que ele não é a root:
+   ```powershell
+   $env:AWS_PROFILE = "priestess"
+   aws sts get-caller-identity
+   ```
+4. Com o perfil funcionando (`cdk diff` sem os avisos "could not assume"), apague as chaves de acesso
+   da conta root e ative o MFA nela.
+
+## Deploy
+
+```powershell
+python tools/build_lambda.py
+cd infra; cdk deploy --output C:\Users\user\.cdk-out\priestess
+```
+
+Depois de mudar o catálogo de comandos, registre de novo (o PUT substitui todos os comandos do
+escopo):
+
+```powershell
+python tools/register_commands.py --guild ID_DO_SERVIDOR_DE_ADMINISTRACAO --owner
+```
+
+## Teste do zero num segundo servidor
+
+1. Adicione o bot pelo link de convite. Os canais da categoria PRIESTESS BOT devem aparecer em
+   segundos, sem nenhum comando (webhook de instalação e setup assíncrono).
+2. Na próxima abertura às 12h, a rodada do Arkdle deve ser publicada em #arkdle nos dois servidores.
+3. Jogue com duas contas: palpite errado, palpite certo, `/arkdle dicas` e `/ranking`. O acerto é
+   anunciado no canal e entra no ranking.
+4. Às 22h, a resposta é revelada em #arkdle.
+5. Remova o bot do segundo servidor. Na abertura seguinte, o relatório do log mostra a Guild como
+   pulada ("bot removido do servidor"), sem alarme.
+6. Adicione o bot de novo: ele é reativado e os canais existentes são reaproveitados.
+7. Fim de temporada: em 01/01 à 0h, o pódio da `beta-2026-12` sai em #ranking. Sem uma próxima
+   temporada cadastrada, o proprietário recebe uma mensagem direta.
+
+## Reprocessar uma falha do agendador
+
+As duas filas guardam o evento por 14 dias. Todos os eventos são idempotentes, então reenviar é
+seguro.
+
+1. Leia a mensagem (a URL da fila está no console do SQS):
+   ```powershell
+   aws sqs receive-message --queue-url URL_DA_FILA --max-number-of-messages 1
+   ```
+   - **Fila de execução** (destino OnFailure da Lambda): o evento original está em `requestPayload`,
+     e o erro em `responsePayload`.
+   - **Fila de entrega** (DLQ do Scheduler): o corpo é o evento que o Scheduler não conseguiu
+     entregar.
+2. Corrija a causa e reinvoque a função agendada com o evento original salvo em `evento.json`:
+   ```powershell
+   aws lambda invoke --function-name NOME_DA_FUNCAO_AGENDADA --cli-binary-format raw-in-base64-out --payload file://evento.json saida.json
+   ```
+3. Confirme o resultado em `saida.json` e apague a mensagem da fila com o `ReceiptHandle`:
+   ```powershell
+   aws sqs delete-message --queue-url URL_DA_FILA --receipt-handle RECEIPT_HANDLE
+   ```
+
+Uma abertura reprocessada depois de 1 h do horário programado é descartada de propósito (ADR-007): é
+melhor ficar sem rodada do que abrir fora de hora.

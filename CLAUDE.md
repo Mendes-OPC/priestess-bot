@@ -74,6 +74,8 @@ Meta: o Arkdle sem nenhuma etapa manual de operação. Depois disso, Guess Who.
     **Feito** em 23/12 (`application/catalog_admin.py`, `adapters/s3/catalog_store.py`); no ar.
 12. (28/12) Operação: usuário IAM de deploy no lugar do root, `cdk synth` no CI, deploy e teste do zero
     num segundo servidor (instalação, rodada, ranking, fim de uma temporada curta).
+    **No ar** em 23/12 (grupo `Operators` na stack, job `synth` no CI, `docs/operacao.md`); a CLI
+    usa o perfil `priestess` (usuário do grupo), não a root. Falta rodar o roteiro de teste.
 13. (29/12) Folga e fechamento: correções do teste, seções 6.3, 6.4, 9, 12 e 15 do documento, README.
     Decisões do usuário: autor, direitos autorais, janela de repetição de 7 dias, "Desconhecido" como dica.
 

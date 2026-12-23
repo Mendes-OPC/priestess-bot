@@ -67,7 +67,7 @@ vira "rodada não encontrada".
 
 ## Testes
 
-130 testes, rodados no CI a cada push:
+213 testes, rodados no CI a cada push junto com o lint e o `cdk synth`:
 
 - **Domínio e casos de uso** com fakes em memória.
 - **Repositórios** contra o DynamoDB e o S3 do [moto](https://github.com/getmoto/moto), nunca contra
@@ -96,7 +96,8 @@ cd infra; cdk deploy
 
 Depois: enviar `catalogs/arkdle/operators.json` ao bucket, colar a URL de saída no Discord Developer
 Portal, registrar os comandos (`tools/register_commands.py`, com `--owner` no servidor de administração)
-e cadastrar uma temporada com `/temporada criar`.
+e cadastrar uma temporada com `/temporada criar`. Acesso sem a conta root, reprocessamento de
+falhas e o roteiro de teste estão em [docs/operacao.md](docs/operacao.md).
 
 ## Custo
 

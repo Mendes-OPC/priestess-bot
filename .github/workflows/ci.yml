@@ -19,3 +19,23 @@ jobs:
         run: ruff check .
       - name: Testes
         run: pytest -q
+
+  # A infraestrutura também precisa compilar: o synth monta o template sem tocar na AWS
+  # (sem credenciais, a stack sai sem conta e região fixas).
+  synth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: pip install -r infra/requirements.txt
+      - name: Pacote das Lambdas
+        run: python tools/build_lambda.py
+      - name: cdk synth
+        working-directory: infra
+        run: npx --yes aws-cdk@2 synth --quiet
