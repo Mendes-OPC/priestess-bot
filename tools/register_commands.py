@@ -1,8 +1,13 @@
-"""Registra os comandos do catálogo único no Discord.
+"""Registra, lista ou remove os comandos do bot no Discord.
 
 Uso:
-    python tools/register_commands.py            # global
-    python tools/register_commands.py --guild ID # só em um servidor (bom para testar)
+    python tools/register_commands.py --guild ID          # registra só em um servidor (testes)
+    python tools/register_commands.py                     # registra globalmente
+    python tools/register_commands.py --list [--guild ID] # mostra o que está registrado
+    python tools/register_commands.py --clear [--guild ID]# remove todos os comandos do escopo
+
+Registrar usa PUT, que substitui todos os comandos do escopo pelos do catálogo único: comandos
+antigos que não estão no catálogo somem. Comandos globais e de servidor são escopos separados.
 
 O ID da aplicação e o token do bot vêm do SSM Parameter Store (o token é SecureString);
 nada é lido de arquivo nem precisa ser digitado no terminal.
@@ -14,6 +19,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import Any
 
 import boto3
 
@@ -26,21 +32,11 @@ APP_ID_PARAM = "/priestess/discord/application-id"
 TOKEN_PARAM = "/priestess/discord/bot-token"
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--guild", help="registrar só neste servidor")
-    args = parser.parse_args()
-
-    ssm = boto3.client("ssm")
-    app_id = ssm.get_parameter(Name=APP_ID_PARAM)["Parameter"]["Value"]
-    token = ssm.get_parameter(Name=TOKEN_PARAM, WithDecryption=True)["Parameter"]["Value"]
-
-    path = f"/applications/{app_id}"
-    path += f"/guilds/{args.guild}/commands" if args.guild else "/commands"
+def call(method: str, path: str, token: str, body: Any = None) -> Any:
     request = urllib.request.Request(
         API + path,
-        data=json.dumps(registration_payload()).encode(),
-        method="PUT",
+        data=json.dumps(body).encode() if body is not None else None,
+        method=method,
         headers={
             "Authorization": f"Bot {token}",
             "Content-Type": "application/json",
@@ -49,10 +45,34 @@ def main() -> None:
     )
     try:
         with urllib.request.urlopen(request) as resp:
-            names = [c["name"] for c in json.load(resp)]
+            return json.load(resp)
     except urllib.error.HTTPError as exc:
         sys.exit(f"Discord recusou ({exc.code}): {exc.read().decode()[:500]}")
-    print(f"Comandos registrados: {', '.join('/' + n for n in names)}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--guild", help="atuar só neste servidor (sem ele, escopo global)")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--list", action="store_true", help="só listar")
+    action.add_argument("--clear", action="store_true", help="remover todos do escopo")
+    args = parser.parse_args()
+
+    ssm = boto3.client("ssm")
+    app_id = ssm.get_parameter(Name=APP_ID_PARAM)["Parameter"]["Value"]
+    token = ssm.get_parameter(Name=TOKEN_PARAM, WithDecryption=True)["Parameter"]["Value"]
+
+    path = f"/applications/{app_id}"
+    path += f"/guilds/{args.guild}/commands" if args.guild else "/commands"
+    scope = f"servidor {args.guild}" if args.guild else "global"
+
+    if args.list:
+        names = [c["name"] for c in call("GET", path, token)]
+    else:
+        body = [] if args.clear else registration_payload()
+        names = [c["name"] for c in call("PUT", path, token, body)]
+    shown = ", ".join("/" + n for n in sorted(names)) or "(nenhum)"
+    print(f"Comandos ({scope}): {shown}")
 
 
 if __name__ == "__main__":
