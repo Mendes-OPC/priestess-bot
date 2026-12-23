@@ -3,6 +3,7 @@
 Uso:
     python tools/register_commands.py --guild ID          # registra só em um servidor (testes)
     python tools/register_commands.py --guild ID --owner  # idem, com os comandos do proprietário
+    python tools/register_commands.py --guild ID --owner-only  # só os do proprietário
     python tools/register_commands.py                     # registra globalmente
     python tools/register_commands.py --list [--guild ID] # mostra o que está registrado
     python tools/register_commands.py --clear [--guild ID]# remove todos os comandos do escopo
@@ -59,8 +60,13 @@ def main() -> None:
     action.add_argument("--list", action="store_true", help="só listar")
     action.add_argument("--clear", action="store_true", help="remover todos do escopo")
     parser.add_argument("--owner", action="store_true", help="incluir comandos do proprietário")
+    parser.add_argument(
+        "--owner-only",
+        action="store_true",
+        help="só os comandos do proprietário (quando os dos jogadores já são globais)",
+    )
     args = parser.parse_args()
-    if args.owner and not args.guild:
+    if (args.owner or args.owner_only) and not args.guild:
         parser.error("--owner exige --guild: comandos do proprietário nunca são globais.")
 
     ssm = boto3.client("ssm")
@@ -74,7 +80,13 @@ def main() -> None:
     if args.list:
         names = [c["name"] for c in call("GET", path, token)]
     else:
-        body = [] if args.clear else registration_payload(include_owner=args.owner)
+        body = (
+            []
+            if args.clear
+            else registration_payload(
+                include_owner=args.owner or args.owner_only, include_players=not args.owner_only
+            )
+        )
         names = [c["name"] for c in call("PUT", path, token, body)]
     shown = ", ".join("/" + n for n in sorted(names)) or "(nenhum)"
     print(f"Comandos ({scope}): {shown}")

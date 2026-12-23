@@ -127,14 +127,20 @@ def _option(opt: Option) -> dict[str, Any]:
     return data
 
 
-def registration_payload(include_owner: bool = False) -> list[dict[str, Any]]:
+def registration_payload(
+    include_owner: bool = False, include_players: bool = True
+) -> list[dict[str, Any]]:
     """Corpo do PUT /applications/{id}/commands (substitui todos os comandos de uma vez).
 
     Os comandos do proprietário só entram quando pedidos, e só num servidor (nunca global).
+    Em produção: comandos dos jogadores globais e os do proprietário só no servidor de
+    administração (include_players=False), para não aparecerem duplicados ali.
     """
     payload = []
     for cmd in COMMANDS:
         if cmd.owner_only and not include_owner:
+            continue
+        if not cmd.owner_only and not include_players:
             continue
         if cmd.subcommands:
             options = [

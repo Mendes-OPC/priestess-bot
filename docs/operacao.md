@@ -36,10 +36,12 @@ cd infra; cdk deploy --output C:\Users\user\.cdk-out\priestess
 ```
 
 Depois de mudar o catálogo de comandos, registre de novo (o PUT substitui todos os comandos do
-escopo):
+escopo). Os comandos dos jogadores são globais, para funcionar em qualquer servidor que instale o
+bot; os do proprietário ficam só no servidor de administração:
 
 ```powershell
-python tools/register_commands.py --guild ID_DO_SERVIDOR_DE_ADMINISTRACAO --owner
+python tools/register_commands.py
+python tools/register_commands.py --guild ID_DO_SERVIDOR_DE_ADMINISTRACAO --owner-only
 ```
 
 ## Teste do zero num segundo servidor

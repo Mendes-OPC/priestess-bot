@@ -422,3 +422,8 @@ def test_opcao_de_arquivo_e_registrada_como_anexo():
             "required": True,
         }
     ]
+
+
+def test_servidor_de_administracao_pode_receber_so_os_comandos_do_proprietario():
+    names = {c["name"] for c in registration_payload(include_owner=True, include_players=False)}
+    assert names == {"temporada", "catalogo"}
