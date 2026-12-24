@@ -10,7 +10,7 @@ baixo uso e **código testável sem AWS nem Discord**.
 | Jogo | Situação |
 |---|---|
 | **Arkdle**: adivinhe o operador do dia com dicas progressivas | Em produção |
-| Guess Who | Próximo ciclo |
+| **Guess Who**: reconheça o operador pela silhueta; uma tentativa por dia | Em produção desde 25/12/2026 |
 | Musiquiz | Próximo ciclo |
 
 ![Arquitetura: o palpite responde na hora; o que depende do Discord roda na Lambda agendada](docs/arquitetura.png)
@@ -26,6 +26,9 @@ baixo uso e **código testável sem AWS nem Discord**.
 - **Uma tabela DynamoDB, sem Scan.** Cada palpite é uma única transação condicional: verifica se a
   rodada está aberta e no prazo, grava a participação e atualiza os placares do jogo e geral. Dois
   acertos simultâneos do mesmo jogador geram uma pontuação só, o bug que existia no bot antigo.
+- **Mídia conferida por hash.** As imagens do Guess Who ficam no S3 com a chave pelo SHA-256 do
+  conteúdo, então nunca são sobrescritas. A sessão guarda a versão exata da imagem sorteada, e a Lambda
+  confere o hash antes de publicar a silhueta e a original.
 - **Ranking por índice.** A chave de ordenação do GSI já embute os desempates (maior pontuação, quem
   chegou primeiro, menor ID), então o top 10 é uma Query e a paginação usa a própria chave como cursor.
 - **Falhas visíveis.** As falhas do agendador caem em duas filas SQS, uma para falha de entrega e outra
@@ -55,8 +58,8 @@ src/priestess/
   adapters/      DynamoDB, S3, Discord (assinatura e REST), invocação assíncrona
   handlers/      pontos de entrada das Lambdas, catálogo de comandos e composição
 infra/           stack CDK
-catalogs/        catálogo do Arkdle (178 operadores)
-tools/           build do pacote, registro de comandos, temporadas
+catalogs/        catálogos do Arkdle (178 operadores) e do Guess Who (359)
+tools/           build do pacote, registro de comandos, acervo de imagens do Guess Who
 tests/           unitários e integração (moto)
 ```
 
@@ -67,7 +70,7 @@ vira "rodada não encontrada".
 
 ## Testes
 
-213 testes, rodados no CI a cada push junto com o lint e o `cdk synth`:
+305 testes, rodados no CI a cada push junto com o lint e o `cdk synth`:
 
 - **Domínio e casos de uso** com fakes em memória.
 - **Repositórios** contra o DynamoDB e o S3 do [moto](https://github.com/getmoto/moto), nunca contra
@@ -95,8 +98,9 @@ cd infra; cdk deploy
 ```
 
 Depois: enviar `catalogs/arkdle/operators.json` ao bucket, colar a URL de saída no Discord Developer
-Portal, registrar os comandos (`tools/register_commands.py`, com `--owner` no servidor de administração)
-e cadastrar uma temporada com `/temporada criar`. Acesso sem a conta root, reprocessamento de
+Portal, registrar os comandos (`tools/register_commands.py`, com `--guild <id> --owner-only` no servidor de administração)
+e cadastrar uma temporada com `/temporada criar`. Para o Guess Who, `tools/sync_guess_who.py` gera as
+silhuetas e envia as imagens com o perfil de operador, e o catálogo segue por `/catalogo enviar`. Acesso sem a conta root, reprocessamento de
 falhas e o roteiro de teste estão em [docs/operacao.md](docs/operacao.md).
 
 ## Custo

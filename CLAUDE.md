@@ -134,3 +134,6 @@ Decisões (confirmadas em 23/12):
     agendada (`guess_who_announce`); cancelar avisa sem revelar e mantém os pontos. Falta deploy e
     registro dos comandos.
 20. (02/01) Deploy, teste nos dois servidores, seção do Guess Who no documento e README.
+    Deploy dos Dias 18–19, comandos globais, 718 imagens e catálogo no ar em 24/12. Documento v0.7
+    (seção 6.5, 8.1, 8.2 e 8.4) e README atualizados em 24/12. Falta o teste: primeira rodada em
+    25/12 às 12h nos dois servidores, palpite, revelação às 22h e um `/guess-who encerrar`.
