@@ -27,7 +27,11 @@ class GuessWhoRepository(Protocol):
         before: GuessWhoSession,
         after: GuessWhoSession,
         public_message_id: str | None = None,
-    ) -> None: ...
+        closed_by: str | None = None,
+    ) -> None:
+        """Muda o estado se ainda for o de `before` (senão ConflictError). `closed_by` registra
+        quem encerrou manualmente (/guess-who encerrar)."""
+        ...
 
     def record_start_failure(self, guild_id: str, round_date: date, error: str) -> int:
         """Conta mais uma falha de publicação da abertura e devolve o total."""
@@ -53,6 +57,9 @@ class GuessWhoRepository(Protocol):
         """Participação única + placares (GUESS_WHO e ALL) numa transação."""
         ...
 
-    def reveal_pending(self, guild_id: str, round_date: date) -> bool: ...
+    def reveal_pending(self, guild_id: str, round_date: date) -> bool:
+        """Falta o anúncio final: revelação (COMPLETED) ou aviso de cancelamento de uma rodada
+        que chegou a ser publicada (CANCELLED com public_message_id)."""
+        ...
 
     def mark_revealed(self, guild_id: str, round_date: date, message_id: str) -> None: ...

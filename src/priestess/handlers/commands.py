@@ -73,6 +73,18 @@ COMMANDS: tuple[Command, ...] = (
                 guess_who.guess,
                 (Option("operador", "Nome do operador"),),
             ),
+            Subcommand(
+                "encerrar",
+                "Encerra a rodada de hoje antes das 22h (Gerenciar Servidor)",
+                guess_who.close,
+                (
+                    Option(
+                        "acao",
+                        "Revelar a resposta ou cancelar sem revelar",
+                        choices=(("Revelar", "revelar"), ("Cancelar", "cancelar")),
+                    ),
+                ),
+            ),
         ),
     ),
     Command(

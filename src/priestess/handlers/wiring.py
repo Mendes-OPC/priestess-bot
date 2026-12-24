@@ -115,4 +115,6 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     ending = SeasonEndService(seasons, guilds, rounds, ranking, setup, owner, clock, SeasonTexts())
     games = [arkdle_catalog(catalog), guess_who_catalog(guess_who_s3)]
     publisher = CatalogPublisher(discord, S3CatalogStore(s3, bucket), games, media)
-    return ScheduledApp(rounds, setup, ranking, guilds, discord, creator, ending, publisher)
+    return ScheduledApp(
+        rounds, setup, ranking, guilds, discord, creator, ending, publisher, guess_who
+    )

@@ -1,6 +1,7 @@
 """Despacho da Lambda agendada."""
 
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -226,3 +227,20 @@ def test_catalogo_vai_para_o_jogo_escolhido():
     a.handle({**CATALOG_JOB, "game": "guess_who"})
     a.handle(CATALOG_JOB)  # evento antigo, sem jogo: Arkdle
     assert publisher.urls == [("guess_who", "https://cdn/x.json"), ("arkdle", "https://cdn/x.json")]
+
+
+def test_anuncio_do_encerramento_manual_vai_para_o_guess_who():
+    class Game:
+        def __init__(self):
+            self.calls = []
+
+        def close_guild(self, config, gid, day):
+            self.calls.append((config.guild_id, gid, day))
+            return True
+
+    game = Game()
+    a, _, _ = app()
+    a = replace(a, guess_who=game)
+    result = a.handle({"action": "guess_who_announce", "guild_id": "g", "round_date": "2026-12-24"})
+    assert result == {"action": "guess_who_announce", "guild_id": "g"}
+    assert game.calls == [("g", "g", date(2026, 12, 24))]

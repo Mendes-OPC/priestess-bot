@@ -12,6 +12,10 @@ Abertura:
 
 Encerramento (22h): conclui e revela com a imagem original e o número de acertos. Se a original
 não puder ser lida (ou não bater com o hash), a revelação sai só com o nome e avisa.
+
+Encerramento manual (/guess-who encerrar): a Lambda HTTP muda o estado (com o autor) e esta
+classe só publica o anúncio, pelo mesmo `close_guild`: revelação, ou aviso de cancelamento sem
+revelar. O anúncio é marcado depois de publicado; se falhar, as 22h publicam.
 """
 
 import logging
@@ -50,6 +54,8 @@ class GuessWhoTextsPort(Protocol):
     def revealed(
         self, session: GuessWhoSession, winners: int, players: int, image_ok: bool
     ) -> str: ...
+
+    def cancelled(self) -> str: ...
 
 
 class GuessWhoRound:
@@ -137,15 +143,17 @@ class GuessWhoRound:
             return True
         if session.status is SessionStatus.ACTIVE:
             session = self._move(session, session.complete())
-        if session.status is SessionStatus.COMPLETED and self._repo.reveal_pending(guild_id, day):
-            if config is None:
-                return True
+        if config is None or not self._repo.reveal_pending(guild_id, day):
+            return True
+        if session.status is SessionStatus.CANCELLED:
+            message_id = self._setup.post(config, GUESS_WHO_CHANNEL, self._texts.cancelled())
+        else:
             players = self._repo.list_participations(guild_id, day)
             winners = sum(1 for p in players if p.correct)
             image = self._original(session)
             content = self._texts.revealed(session, winners, len(players), image is not None)
             message_id = self._setup.post(config, GUESS_WHO_CHANNEL, content, image)
-            self._repo.mark_revealed(guild_id, day, message_id)
+        self._repo.mark_revealed(guild_id, day, message_id)
         return True
 
     def _original(self, session: GuessWhoSession) -> Attachment | None:

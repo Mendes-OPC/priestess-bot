@@ -15,6 +15,9 @@ EPHEMERAL = 1 << 6
 
 SUB_COMMAND = 1
 
+ADMINISTRATOR = 1 << 3
+MANAGE_GUILD = 1 << 5
+
 
 @dataclass(frozen=True)
 class Interaction:
@@ -31,6 +34,11 @@ class Interaction:
     """Token da interação: autentica o follow-up por 15 min. Nunca vai para o log."""
     attachments: dict[str, dict[str, Any]] = field(default_factory=dict)
     """Anexos enviados em opções do tipo arquivo, por ID (data.resolved.attachments)."""
+    permissions: int = 0
+    """Permissões do membro no canal, calculadas pelo Discord (member.permissions)."""
+
+    def can_manage_guild(self) -> bool:
+        return bool(self.permissions & (MANAGE_GUILD | ADMINISTRATOR))
 
     def attachment(self, option: str) -> dict[str, Any] | None:
         return self.attachments.get(str(self.options.get(option, "")))
@@ -60,6 +68,7 @@ def parse(payload: dict[str, Any]) -> Interaction:
         application_id=str(payload.get("application_id", "")),
         token=payload.get("token", ""),
         attachments=(data.get("resolved") or {}).get("attachments") or {},
+        permissions=int(member.get("permissions") or 0),
     )
 
 

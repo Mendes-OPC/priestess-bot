@@ -162,12 +162,16 @@ class DynamoGuessWhoRepository:
         before: GuessWhoSession,
         after: GuessWhoSession,
         public_message_id: str | None = None,
+        closed_by: str | None = None,
     ) -> None:
         values: dict[str, Any] = {":from": before.status.value, ":to": after.status.value}
         update = "SET #s = :to"
         if public_message_id is not None:
             update += ", public_message_id = :msg"
             values[":msg"] = public_message_id
+        if closed_by is not None:
+            update += ", closed_by = :by"
+            values[":by"] = closed_by
         try:
             self._db.update_item(
                 TableName=self._table,
@@ -211,14 +215,18 @@ class DynamoGuessWhoRepository:
             resp = self._db.get_item(
                 TableName=self._table,
                 Key=self._meta_key(guild_id, round_date),
-                ProjectionExpression="#s, reveal_message_id",
+                ProjectionExpression="#s, reveal_message_id, public_message_id",
                 ExpressionAttributeNames={"#s": "status"},
                 ConsistentRead=True,
             )
         item = des(resp.get("Item", {}))
-        return item.get("status") == SessionStatus.COMPLETED.value and not item.get(
-            "reveal_message_id"
+        if item.get("reveal_message_id"):
+            return False
+        status = item.get("status")
+        published_and_cancelled = status == SessionStatus.CANCELLED.value and bool(
+            item.get("public_message_id")
         )
+        return status == SessionStatus.COMPLETED.value or published_and_cancelled
 
     def mark_revealed(self, guild_id: str, round_date: date, message_id: str) -> None:
         with infra("guess_who.mark_revealed"):

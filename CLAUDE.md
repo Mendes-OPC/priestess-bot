@@ -129,4 +129,8 @@ Decisões (confirmadas em 23/12):
     registro global dos comandos, envio das imagens e publicação do catálogo antes das 12h.
 19. (31/12) `/guess-who encerrar revelar|cancelar` (Gerenciar Servidor, autor registrado, sem
     encerramento repetido).
+    **Código pronto** em 24/12: `/guess-who encerrar acao:` (permissão conferida no backend pelo
+    `member.permissions`), troca de estado condicional com `closed_by` na Lambda HTTP e anúncio pela
+    agendada (`guess_who_announce`); cancelar avisa sem revelar e mantém os pontos. Falta deploy e
+    registro dos comandos.
 20. (02/01) Deploy, teste nos dois servidores, seção do Guess Who no documento e README.

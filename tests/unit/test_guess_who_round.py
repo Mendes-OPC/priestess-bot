@@ -37,10 +37,19 @@ class Repo(Arkdle):
     def __init__(self):
         super().__init__()
         self.failures: dict[tuple, int] = {}
+        self.published: set[tuple] = set()
+
+    def save_transition(self, before, after, public_message_id=None, closed_by=None):
+        super().save_transition(before, after, public_message_id)
+        if public_message_id:
+            self.published.add((before.guild_id, before.round_date))
 
     def reveal_pending(self, gid, day):
         s = self.sessions.get((gid, day))
-        return bool(s) and s.status is SessionStatus.COMPLETED and (gid, day) not in self.revealed
+        if not s or (gid, day) in self.revealed:
+            return False
+        cancelled = s.status is SessionStatus.CANCELLED and (gid, day) in self.published
+        return s.status is SessionStatus.COMPLETED or cancelled
 
     def record_start_failure(self, gid, day, error):
         self.failures[(gid, day)] = self.failures.get((gid, day), 0) + 1
@@ -239,3 +248,35 @@ def test_integridade_e_conferida_pelo_sha256():
     check_integrity(ref("x"), b"x")
     with pytest.raises(MediaIntegrityError):
         check_integrity(ref("x"), b"y")
+
+
+# --- Encerramento manual (anúncio pela Lambda agendada) ----------------------------------------
+
+
+def manual(reveal):
+    service, repo, discord, media, session = opened()
+    repo.save_transition(session, session.complete() if reveal else session.cancel(), None, "mod")
+    game = service._games[0]
+    return game, repo, discord, session
+
+
+def test_cancelamento_manual_avisa_sem_revelar_o_nome():
+    game, repo, discord, session = manual(reveal=False)
+    game.close_guild(GuildConfig("g"), "g", DAY)
+    _, content = discord.posts[-1]
+    assert "cancelado" in content and session.answer.name not in content
+    assert discord.files[-1] is None
+
+
+def test_aviso_de_cancelamento_nao_se_repete_as_22h():
+    game, _, discord, _ = manual(reveal=False)
+    game.close_guild(GuildConfig("g"), "g", DAY)
+    game.close_guild(GuildConfig("g"), "g", DAY)  # fechamento das 22h
+    assert len(discord.posts) == 2  # abertura e um aviso
+
+
+def test_revelacao_manual_usa_a_mesma_revelacao_das_22h():
+    game, _, discord, session = manual(reveal=True)
+    game.close_guild(GuildConfig("g"), "g", DAY)
+    assert f"Era **{session.answer.name}**" in discord.posts[-1][1]
+    assert discord.files[-1].data == SEEDS[session.image.original.key].encode()

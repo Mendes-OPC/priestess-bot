@@ -141,6 +141,13 @@ class GuessWhoTexts:
             text += "\nA imagem original está indisponível no momento."
         return text
 
+    def cancelled(self) -> str:
+        # Sem o nome: cancelar serve justamente para não revelar (ex.: imagem com problema).
+        return (
+            "🚫 **O Guess Who de hoje foi cancelado pela moderação.** "
+            "A resposta não será revelada; pontos já ganhos continuam valendo."
+        )
+
 
 class SeasonTexts:
     """Implementa a porta SeasonTexts do fim de temporada."""

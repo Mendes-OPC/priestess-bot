@@ -206,6 +206,7 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
         ("arkdle", "palpite"),
         ("arkdle", "dicas"),
         ("guess-who", "palpite"),
+        ("guess-who", "encerrar"),
         ("ranking", ""),
         ("temporada", "criar"),
         ("temporada", "listar"),
@@ -469,8 +470,15 @@ class GuessWhoRepo:
         self.saved.append(participation)
         self.players[participation.user_id] = participation
 
+    def save_transition(self, before, after, public_message_id=None, closed_by=None):
+        if self.session.status is not before.status:
+            from priestess.domain.errors import ConflictError
 
-def guess_who_app(repo):
+            raise ConflictError("mudou")
+        self.session, self.closed_by = after, closed_by
+
+
+def guess_who_app(repo, jobs=None):
     from priestess.application.guess_who import GuessWhoService
     from priestess.domain.guess_who import GuessWhoCatalog
     from tests.unit.test_guess_who import AMIYA as GW_AMIYA
@@ -480,7 +488,7 @@ def guess_who_app(repo):
         def get(self):
             return GuessWhoCatalog([GW_CHEN, GW_AMIYA])
 
-    return app(guess_who=GuessWhoService(repo, GwCatalog(), Clock()))
+    return app(jobs=jobs, guess_who=GuessWhoService(repo, GwCatalog(), Clock()))
 
 
 def guess_who_command(name):
@@ -531,3 +539,66 @@ def test_ranking_tem_escopo_do_guess_who():
     cmds = {c["name"]: c for c in registration_payload()}
     choices = [c["value"] for c in cmds["ranking"]["options"][0]["choices"]]
     assert "guess-who" in choices and SCOPES["guess-who"] == "GUESS_WHO"
+
+
+MANAGE_GUILD = str(1 << 5)
+
+
+def close_command(acao, permissions=MANAGE_GUILD):
+    payload = command("encerrar", acao=acao)
+    payload["data"]["name"] = "guess-who"
+    payload["member"]["permissions"] = permissions
+    return payload
+
+
+def test_encerrar_exige_gerenciar_servidor():
+    repo, jobs = GuessWhoRepo(), Jobs()
+    resp = guess_who_app(repo, jobs).handle(event(close_command("revelar", permissions="2048")))
+    assert "Gerenciar Servidor" in reply(resp)
+    assert repo.session.status.value == "ACTIVE" and jobs.sent == []
+
+
+def test_administrador_tambem_pode_encerrar():
+    repo = GuessWhoRepo()
+    guess_who_app(repo).handle(event(close_command("cancelar", permissions=str(1 << 3))))
+    assert repo.session.status.value == "CANCELLED"
+
+
+def test_revelar_conclui_registra_o_autor_e_agenda_o_anuncio():
+    repo, jobs = GuessWhoRepo(), Jobs()
+    content = reply(guess_who_app(repo, jobs).handle(event(close_command("revelar"))))
+    assert "revelação sai em #guess-who" in content
+    assert repo.session.status.value == "COMPLETED" and repo.closed_by == "u1"
+    assert jobs.sent == [
+        {"action": "guess_who_announce", "guild_id": "g", "round_date": DAY.isoformat()}
+    ]
+
+
+def test_cancelar_nao_revela():
+    repo, jobs = GuessWhoRepo(), Jobs()
+    content = reply(guess_who_app(repo, jobs).handle(event(close_command("cancelar"))))
+    assert "cancelada sem revelar" in content and repo.session.answer.name not in content
+    assert repo.session.status.value == "CANCELLED"
+
+
+def test_encerramento_repetido_e_recusado_sem_novo_anuncio():
+    repo, jobs = GuessWhoRepo(), Jobs()
+    a = guess_who_app(repo, jobs)
+    a.handle(event(close_command("revelar")))
+    content = reply(a.handle(event(close_command("cancelar"))))
+    assert content == "A rodada do Guess Who de hoje já foi encerrada."
+    assert repo.session.status.value == "COMPLETED" and len(jobs.sent) == 1
+
+
+def test_palpite_depois_do_encerramento_manual_e_recusado():
+    repo = GuessWhoRepo()
+    a = guess_who_app(repo)
+    a.handle(event(close_command("revelar")))
+    content = reply(a.handle(event(guess_who_command("Chen"))))
+    assert content == "A rodada do Guess Who de hoje já foi encerrada." and repo.saved == []
+
+
+def test_falha_ao_agendar_o_anuncio_nao_desfaz_o_encerramento():
+    repo = GuessWhoRepo()
+    content = reply(guess_who_app(repo, Jobs(fail=True)).handle(event(close_command("revelar"))))
+    assert "Rodada encerrada" in content and repo.session.status.value == "COMPLETED"

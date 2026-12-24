@@ -218,3 +218,29 @@ def test_falha_do_dynamodb_vira_erro_de_infraestrutura(dynamodb):
     broken = DynamoGuessWhoRepository(dynamodb, "tabela-que-nao-existe")
     with pytest.raises(InfrastructureError):
         broken.get_session(GUILD, DAY)
+
+
+def test_encerramento_manual_registra_o_autor(repo, dynamodb):
+    active = open_round(repo)
+    repo.save_transition(active, active.cancel(), closed_by="333")
+    item = dynamodb.get_item(
+        TableName=TABLE, Key={"PK": {"S": session_pk(GUILD, DAY)}, "SK": {"S": "META"}}
+    )["Item"]
+    assert item["closed_by"] == {"S": "333"} and item["status"] == {"S": "CANCELLED"}
+    with pytest.raises(ConflictError):  # segundo encerramento
+        repo.save_transition(active, active.complete(), closed_by="444")
+
+
+def test_cancelamento_de_rodada_publicada_tem_aviso_pendente(repo):
+    active = open_round(repo)
+    repo.save_transition(active, active.cancel(), closed_by="333")
+    assert repo.reveal_pending(GUILD, DAY)
+    repo.mark_revealed(GUILD, DAY, "aviso")
+    assert not repo.reveal_pending(GUILD, DAY)
+
+
+def test_cancelamento_de_rodada_nunca_publicada_nao_tem_aviso(repo):
+    s = scheduled()
+    repo.create_session(s, NORMAL, OPENED)
+    repo.save_transition(s, s.cancel())
+    assert not repo.reveal_pending(GUILD, DAY)
