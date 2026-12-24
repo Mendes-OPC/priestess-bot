@@ -11,7 +11,15 @@ from priestess.adapters.dynamodb.codec import infra as _infra
 from priestess.adapters.dynamodb.codec import is_conditional_failure as _is_conditional_failure
 from priestess.adapters.dynamodb.codec import iso, parse_iso, query_all
 from priestess.adapters.dynamodb.codec import ser as _ser
-from priestess.adapters.dynamodb.table import GSI1PK, GSI1SK, PK, SK
+from priestess.adapters.dynamodb.scores import (  # noqa: F401 (reexportados)
+    ALL,
+    rank_pk,
+    ranking_key,
+    read_scores,
+    score_pk,
+    score_update,
+)
+from priestess.adapters.dynamodb.table import PK, SK
 from priestess.domain.arkdle import (
     ArkdleSession,
     GuessOutcome,
@@ -26,9 +34,7 @@ from priestess.domain.errors import ConflictError, InfrastructureError
 from priestess.domain.selection import Selection
 
 GAME = "ARKDLE"
-ALL = "ALL"
 MAX_SCORE_RETRIES = 3
-_MAX_SCORE = 9_999_999_999
 
 
 # --- Chaves ------------------------------------------------------------------------------------
@@ -36,19 +42,6 @@ _MAX_SCORE = 9_999_999_999
 
 def session_pk(guild_id: str, round_date: date) -> str:
     return f"SESSION#{guild_id}#{GAME}#{round_date.isoformat()}"
-
-
-def score_pk(guild_id: str, season_id: str) -> str:
-    return f"SCORE#{guild_id}#{season_id}"
-
-
-def rank_pk(guild_id: str, season_id: str, scope: str) -> str:
-    return f"RANK#{guild_id}#{season_id}#{scope}"
-
-
-def ranking_key(score: int, reached_at: datetime, user_id: str) -> str:
-    """Ordem crescente = maior pontuação, depois quem chegou primeiro, depois menor user_id."""
-    return f"{_MAX_SCORE - score:010d}#{iso(reached_at)}#{user_id.zfill(20)}"
 
 
 # --- Conversões --------------------------------------------------------------------------------
@@ -284,18 +277,9 @@ class DynamoArkdleRepository:
     # Internos ----------------------------------------------------------------------------------
 
     def _read_scores(self, session: ArkdleSession, user_id: str) -> dict[str, dict[str, Any]]:
-        pk = score_pk(session.guild_id, session.season_id)
-        found: dict[str, dict[str, Any]] = {}
-        for scope in (GAME, ALL):
-            with _infra("read_score"):
-                resp = self._db.get_item(
-                    TableName=self._table,
-                    Key=_ser({PK: pk, SK: f"{scope}#{user_id}"}),
-                    ConsistentRead=True,
-                )
-            if "Item" in resp:
-                found[scope] = _des(resp["Item"])
-        return found
+        return read_scores(
+            self._db, self._table, session.guild_id, session.season_id, user_id, (GAME, ALL)
+        )
 
     def _guess_items(
         self,
@@ -380,68 +364,18 @@ class DynamoArkdleRepository:
         first: bool,
         points: int,
     ) -> dict[str, Any]:
-        key = _ser({PK: score_pk(session.guild_id, session.season_id), SK: f"{scope}#{p.user_id}"})
-        names = {"#rpk": GSI1PK, "#rsk": GSI1SK}
-        values: dict[str, Any] = {
-            ":rank": rank_pk(session.guild_id, session.season_id, scope),
-            ":name": display_name,
-            ":member": True,
-            ":uid": p.user_id,
-            ":scope": scope,
-        }
-        sets = [
-            "#rpk = :rank",
-            "display_name = :name",
-            "#m = :member",
-            "user_id = :uid",
-            "#scope = :scope",
-        ]
-        names["#m"] = "member"
-        names["#scope"] = "scope"
-        adds = []
-        if first:
-            adds.append("matches :one")
-            values[":one"] = 1
-
-        if points:
-            old = current["score"] if current else 0
-            new = old + points
-            sets += ["score = :new", "reached_at = :now", "#rsk = :rkey", "rank_key = :rkey"]
-            values |= {":new": new, ":now": iso(now), ":rkey": ranking_key(new, now, p.user_id)}
-            adds.append("wins :one")
-            values[":one"] = 1
-            if current is None:
-                condition = "attribute_not_exists(PK)"
-            else:
-                condition = "score = :old"
-                values[":old"] = old
-        else:
-            # Primeiro palpite sem acerto: cria o placar com 0 pontos se ainda não existir.
-            initial = ranking_key(0, now, p.user_id)
-            sets += [
-                "score = if_not_exists(score, :zero)",
-                "reached_at = if_not_exists(reached_at, :now)",
-                # rank_key guarda a chave atual mesmo quando o jogador sai do índice (7.3):
-                # regravar GSI1SK a partir dela devolve o jogador ao ranking.
-                "#rsk = if_not_exists(rank_key, :rkey)",
-                "rank_key = if_not_exists(rank_key, :rkey)",
-            ]
-            values |= {":zero": 0, ":now": iso(now), ":rkey": initial}
-            condition = None
-
-        update = "SET " + ", ".join(sets)
-        if adds:
-            update += " ADD " + ", ".join(adds)
-        spec: dict[str, Any] = {
-            "TableName": self._table,
-            "Key": key,
-            "UpdateExpression": update,
-            "ExpressionAttributeNames": names,
-            "ExpressionAttributeValues": _ser(values),
-        }
-        if condition:
-            spec["ConditionExpression"] = condition
-        return {"Update": spec}
+        return score_update(
+            self._table,
+            session.guild_id,
+            session.season_id,
+            scope,
+            p.user_id,
+            display_name,
+            now,
+            current,
+            first=first,
+            points=points,
+        )
 
     def _query(self, action: str, **kwargs: Any) -> list[dict[str, Any]]:
         return query_all(self._db, self._table, action, **kwargs)

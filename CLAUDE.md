@@ -114,6 +114,8 @@ Decisões (confirmadas em 23/12):
     falta revisar a folha de silhuetas, deploy, envio das imagens e publicação do catálogo.
 16. (27/12) Persistência: sessão e participação única condicional; pontos em `GUESS_WHO` e no geral
     na mesma transação; teste de concorrência com moto.
+    **Feito** em 24/12: `adapters/dynamodb/guess_who_repository.py`; placares extraídos para
+    `adapters/dynamodb/scores.py` (comuns aos jogos; `/ranking` e `hide` já conhecem `GUESS_WHO`).
 17. (28/12) Abertura: a Lambda agendada lê a obscurecida, confere o SHA-256 e publica como anexo
     (multipart) em #guess-who; falha reaproveita a sessão; `FAILED_TO_START` ao esgotar.
 18. (30/12) Palpite e revelação: `/guess-who palpite` com resposta efêmera, sem anúncio público;

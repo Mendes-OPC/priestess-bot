@@ -4,14 +4,11 @@ from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from priestess.adapters.dynamodb.arkdle_repository import ALL, GAME, rank_pk, score_pk
 from priestess.adapters.dynamodb.codec import des, infra, is_conditional_failure, ser
+from priestess.adapters.dynamodb.scores import SCOPES, rank_pk, score_pk
 from priestess.adapters.dynamodb.table import GSI1
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.ranking_repository import RankingRow
-
-SCOPES = (GAME, ALL)
-"""Escopos com placar no MVP atual. Guess Who e Musiquiz entram na semana 2."""
 
 
 def _row(item: dict[str, Any]) -> RankingRow:
