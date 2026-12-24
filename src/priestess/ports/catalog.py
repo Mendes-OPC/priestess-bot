@@ -29,6 +29,18 @@ class MediaStore(Protocol):
 
 
 @dataclass(frozen=True)
+class StoredMedia:
+    body: bytes
+    version_id: str | None
+
+
+class MediaReader(Protocol):
+    def read(self, key: str, version_id: str | None = None) -> StoredMedia:
+        """Lê o arquivo (na versão pedida, se houver). InfrastructureError se não der."""
+        ...
+
+
+@dataclass(frozen=True)
 class StoredCatalog:
     version_id: str
     updated_at: datetime

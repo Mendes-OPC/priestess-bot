@@ -1,0 +1,241 @@
+"""Abertura e encerramento do Guess Who no ciclo diário, com fakes em memória."""
+
+import random
+
+import pytest
+
+from priestess.application.guess_who_round import MAX_START_ATTEMPTS, GuessWhoRound
+from priestess.application.rounds import RoundService
+from priestess.application.setup import GuildSetupService
+from priestess.domain.errors import InfrastructureError
+from priestess.domain.guess_who import (
+    GuessWhoCatalog,
+    GuessWhoParticipation,
+    MediaIntegrityError,
+    SessionStatus,
+)
+from priestess.domain.guild import GuildConfig
+from priestess.handlers.texts import ArkdleTexts, GuessWhoTexts
+from priestess.ports.catalog import StoredMedia
+from tests.unit.test_guess_who import AMIYA, CHEN
+from tests.unit.test_scheduler import (
+    CLOSE_AT,
+    DAY,
+    OPEN_AT,
+    SEASON,
+    Arkdle,
+    Clock,
+    Discord,
+    Guilds,
+    Seasons,
+)
+
+CATALOG = GuessWhoCatalog([CHEN, AMIYA])
+
+
+class Repo(Arkdle):
+    def __init__(self):
+        super().__init__()
+        self.failures: dict[tuple, int] = {}
+
+    def reveal_pending(self, gid, day):
+        s = self.sessions.get((gid, day))
+        return bool(s) and s.status is SessionStatus.COMPLETED and (gid, day) not in self.revealed
+
+    def record_start_failure(self, gid, day, error):
+        self.failures[(gid, day)] = self.failures.get((gid, day), 0) + 1
+        return self.failures[(gid, day)]
+
+
+class Catalog:
+    def get(self):
+        return CATALOG
+
+
+class Media:
+    """Conteúdo de cada chave = bytes cujo SHA-256 é o do catálogo (fixtures de test_guess_who)."""
+
+    def __init__(self, corrupt=(), down=False):
+        self.corrupt, self.down, self.reads = set(corrupt), down, []
+
+    def read(self, key, version_id=None):
+        self.reads.append((key, version_id))
+        if self.down:
+            raise InfrastructureError("S3 fora")
+        body = b"corrompido" if key in self.corrupt else SEEDS[key].encode()
+        return StoredMedia(body, "v1")
+
+
+def _seeds():
+    from tests.unit.test_guess_who import ref
+
+    names = {"chen": ("chen-e0", "chen-e2"), "amiya": ("amiya",)}
+    found = {}
+    for bases in names.values():
+        for base in bases:
+            for suffix in ("obscured", "original"):
+                seed = f"{base}-{suffix}"
+                found[ref(seed).key] = seed
+    return found
+
+
+SEEDS = _seeds()
+
+
+class FileDiscord(Discord):
+    def __init__(self, fail_posts=0, **kw):
+        super().__init__(**kw)
+        self.files, self.fail_posts = [], fail_posts
+
+    def post_message(self, cid, content, attachment=None):
+        if self.fail_posts:
+            self.fail_posts -= 1
+            raise InfrastructureError("Discord 500")
+        message_id = super().post_message(cid, content)
+        self.files.append(attachment)
+        return message_id
+
+
+def build(discord=None, media=None):
+    guilds = Guilds(GuildConfig("g"))
+    discord = discord or FileDiscord()
+    clock = Clock(OPEN_AT)
+    setup = GuildSetupService(guilds, discord, clock)
+    repo, media = Repo(), media or Media()
+    game = GuessWhoRound(repo, Catalog(), media, setup, GuessWhoTexts(), random.Random(1))
+    service = RoundService(guilds, Seasons(SEASON), setup, clock, [game], ArkdleTexts())
+    return service, repo, discord, media
+
+
+# --- Abertura ----------------------------------------------------------------------------------
+
+
+def test_abre_com_a_silhueta_como_anexo_sem_revelar_o_nome():
+    service, repo, discord, _ = build()
+    assert service.open_rounds(OPEN_AT).done == ["g"]
+    session = repo.get_session("g", DAY)
+    assert session.status is SessionStatus.ACTIVE
+    channel, content = discord.posts[-1]
+    assert channel == "g-guess-who" and "Guess Who" in content
+    assert session.answer.name not in content
+    attachment = discord.files[-1]
+    assert attachment.filename == "guess-who.png"  # nunca o nome do operador
+    assert attachment.data == SEEDS[session.image.obscured.key].encode()
+
+
+def test_snapshot_guarda_a_versao_conferida_e_a_publicacao_rele_essa_versao():
+    service, repo, _, media = build()
+    service.open_rounds(OPEN_AT)
+    session = repo.get_session("g", DAY)
+    assert session.image.obscured.version_id == "v1"
+    assert media.reads == [(session.image.obscured.key, None), (session.image.obscured.key, "v1")]
+
+
+def test_abertura_repetida_nao_publica_de_novo():
+    service, _, discord, _ = build()
+    service.open_rounds(OPEN_AT)
+    service.open_rounds(OPEN_AT)
+    assert len(discord.files) == 1
+
+
+def test_imagem_corrompida_nao_cria_sessao_nem_publica():
+    from tests.unit.test_guess_who import ref
+
+    corrupt = {ref(s).key for s in ("chen-e0-obscured", "chen-e2-obscured", "amiya-obscured")}
+    service, repo, discord, _ = build(media=Media(corrupt=corrupt))
+    report = service.open_rounds(OPEN_AT)
+    assert "MediaIntegrityError" in report.failed["g"]
+    assert repo.get_session("g", DAY) is None and discord.files == []
+
+
+def test_falha_na_publicacao_reaproveita_a_sessao():
+    service, repo, discord, _ = build(discord=FileDiscord(fail_posts=1))
+    assert "guess_who" in service.open_rounds(OPEN_AT).failed["g"]
+    first = repo.get_session("g", DAY)
+    assert first.status is SessionStatus.SCHEDULED and repo.failures[("g", DAY)] == 1
+
+    assert service.open_rounds(OPEN_AT).done == ["g"]  # retentativa da Lambda
+    second = repo.get_session("g", DAY)
+    assert second.answer == first.answer and second.image == first.image
+    assert second.status is SessionStatus.ACTIVE and len(discord.files) == 1
+
+
+def test_esgotadas_as_tentativas_vira_failed_to_start_e_nao_sorteia_outro():
+    service, repo, discord, _ = build(discord=FileDiscord(fail_posts=MAX_START_ATTEMPTS))
+    for _ in range(MAX_START_ATTEMPTS):
+        service.open_rounds(OPEN_AT)
+    session = repo.get_session("g", DAY)
+    assert session.status is SessionStatus.FAILED_TO_START
+
+    report = service.open_rounds(OPEN_AT)  # nova execução no mesmo dia
+    assert report.done == ["g"] and discord.files == []
+    assert repo.get_session("g", DAY).answer == session.answer
+
+
+def test_s3_fora_antes_do_sorteio_falha_sem_sessao():
+    service, repo, _, _ = build(media=Media(down=True))
+    assert "InfrastructureError" in service.open_rounds(OPEN_AT).failed["g"]
+    assert repo.get_session("g", DAY) is None
+
+
+# --- Encerramento ------------------------------------------------------------------------------
+
+
+def opened():
+    service, repo, discord, media = build()
+    service.open_rounds(OPEN_AT)
+    session = repo.get_session("g", DAY)
+    repo.players[("g", DAY)] = [
+        GuessWhoParticipation("u1", session.answer.id, True, 10),
+        GuessWhoParticipation("u2", "outro", False, 0),
+    ]
+    return service, repo, discord, media, session
+
+
+def test_revela_com_a_imagem_original_e_os_acertos():
+    service, repo, discord, _, session = opened()
+    assert service.close_rounds(CLOSE_AT).done == ["g"]
+    assert repo.get_session("g", DAY).status is SessionStatus.COMPLETED
+    _, content = discord.posts[-1]
+    assert f"Era **{session.answer.name}**" in content and "1 de 2 acertaram" in content
+    assert discord.files[-1].data == SEEDS[session.image.original.key].encode()
+
+
+def test_revelacao_repetida_nao_publica_de_novo():
+    service, _, discord, _, _ = opened()
+    service.close_rounds(CLOSE_AT)
+    service.close_rounds(CLOSE_AT)
+    assert len(discord.posts) == 2  # abertura e uma revelação
+
+
+def test_original_indisponivel_revela_so_com_o_nome():
+    service, _, discord, media, session = opened()
+    media.corrupt.add(session.image.original.key)
+    service.close_rounds(CLOSE_AT)
+    _, content = discord.posts[-1]
+    assert session.answer.name in content and "indisponível" in content
+    assert discord.files[-1] is None
+
+
+def test_sessao_nunca_publicada_e_cancelada_sem_revelar():
+    service, repo, discord, _ = build(discord=FileDiscord(fail_posts=1))
+    service.open_rounds(OPEN_AT)
+    service.close_rounds(CLOSE_AT)
+    assert repo.get_session("g", DAY).status is SessionStatus.CANCELLED
+    assert discord.posts == []
+
+
+def test_dia_abandonado_nao_entra_no_encerramento():
+    service, _, _, _ = build(discord=FileDiscord(fail_posts=MAX_START_ATTEMPTS))
+    for _ in range(MAX_START_ATTEMPTS):
+        service.open_rounds(OPEN_AT)
+    assert service.close_rounds(CLOSE_AT).done == []
+
+
+def test_integridade_e_conferida_pelo_sha256():
+    from priestess.domain.guess_who import check_integrity
+    from tests.unit.test_guess_who import ref
+
+    check_integrity(ref("x"), b"x")
+    with pytest.raises(MediaIntegrityError):
+        check_integrity(ref("x"), b"y")

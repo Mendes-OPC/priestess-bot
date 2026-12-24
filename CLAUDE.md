@@ -118,6 +118,9 @@ Decisões (confirmadas em 23/12):
     `adapters/dynamodb/scores.py` (comuns aos jogos; `/ranking` e `hide` já conhecem `GUESS_WHO`).
 17. (28/12) Abertura: a Lambda agendada lê a obscurecida, confere o SHA-256 e publica como anexo
     (multipart) em #guess-who; falha reaproveita a sessão; `FAILED_TO_START` ao esgotar.
+    **Feito** em 24/12: `application/guess_who_round.py` (abrir e também encerrar com a original),
+    anexo multipart em `DiscordRest`, `S3MediaStore.read`. Ainda fora da montagem das Lambdas:
+    entra no ciclo no Dia 18, junto com o palpite.
 18. (30/12) Palpite e revelação: `/guess-who palpite` com resposta efêmera, sem anúncio público;
     às 22h, revelação com a imagem original e o número de acertos; `/ranking escopo:guess-who`;
     o fim de temporada inclui o Guess Who.

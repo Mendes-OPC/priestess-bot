@@ -8,6 +8,7 @@ from priestess.ports.clock import Clock
 from priestess.ports.discord import (
     CATEGORY_CHANNEL,
     TEXT_CHANNEL,
+    Attachment,
     DiscordForbiddenError,
     DiscordGateway,
     DiscordNotFoundError,
@@ -54,12 +55,14 @@ class GuildSetupService:
             return channel_id
         return None
 
-    def post(self, config: GuildConfig, key: str, content: str) -> str:
+    def post(
+        self, config: GuildConfig, key: str, content: str, attachment: Attachment | None = None
+    ) -> str:
         """Publica no canal do bot. Canal apagado: refaz o setup e publica no canal novo."""
         channel = config.channel(key)
         try:
             if channel:
-                return self._discord.post_message(channel, content)
+                return self._send(channel, content, attachment)
         except DiscordNotFoundError:
             logger.warning("Canal %s sumiu na Guild %s; refazendo o setup", key, config.guild_id)
         self._guilds.finish_setup(config.guild_id, False, f"canal {key} não encontrado")
@@ -67,7 +70,12 @@ class GuildSetupService:
         channel = config.channel(key)
         if not config.setup_complete or not channel:
             raise SetupIncompleteError(config.setup_error or "setup incompleto")
-        return self._discord.post_message(channel, content)
+        return self._send(channel, content, attachment)
+
+    def _send(self, channel: str, content: str, attachment: Attachment | None) -> str:
+        if attachment is None:
+            return self._discord.post_message(channel, content)
+        return self._discord.post_message(channel, content, attachment)
 
     def deactivate_if_removed(self, guild_id: str, error: Exception) -> bool:
         """Depois de uma falha de acesso, confere se o bot saiu e, se saiu, desativa a Guild.

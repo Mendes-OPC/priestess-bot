@@ -156,3 +156,26 @@ def test_anexo_grande_demais_e_recusado():
 
     with pytest.raises(AttachmentRejectedError, match="KB"):
         DiscordRest("T", opener).fetch_attachment(CDN, 100)
+
+
+def test_anexo_vai_em_multipart_com_payload_json_e_arquivo():
+    import email.parser
+
+    from priestess.ports.discord import Attachment
+
+    opener = Opener({"id": "m2"})
+    png = b"\x89PNG\r\n\x1a\nbinario"
+    rest = DiscordRest("TOKEN", opener)
+    assert rest.post_message("c1", "quem é?", Attachment("guess-who.png", png)) == "m2"
+
+    req = opener.requests[0]
+    content_type = req.get_header("Content-type")
+    assert content_type.startswith("multipart/form-data; boundary=")
+    raw = b"Content-Type: " + content_type.encode() + b"\r\n\r\n" + req.data
+    parts = email.parser.BytesParser().parsebytes(raw).get_payload()
+    payload = json.loads(parts[0].get_payload(decode=True))
+    assert payload["content"] == "quem é?" and payload["allowed_mentions"] == {"parse": []}
+    assert payload["attachments"] == [{"id": 0, "filename": "guess-who.png"}]
+    assert parts[1].get_param("name", header="content-disposition") == "files[0]"
+    assert parts[1].get_filename() == "guess-who.png"
+    assert parts[1].get_payload(decode=True) == png

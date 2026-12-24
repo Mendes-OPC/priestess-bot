@@ -6,6 +6,10 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from priestess.domain.errors import InfrastructureError
 from priestess.domain.guess_who import IMAGE_PREFIX
+from priestess.ports.catalog import StoredMedia
+
+MAX_MEDIA_BYTES = 9 * 1024 * 1024
+"""Abaixo do limite de anexo do Discord (10 MB); a maior arte do acervo tem 4,2 MB."""
 
 
 class S3MediaStore:
@@ -27,3 +31,16 @@ class S3MediaStore:
         except (ClientError, BotoCoreError) as exc:
             raise InfrastructureError(f"S3 falhou ao listar as imagens: {exc}") from exc
         return keys - existing
+
+    def read(self, key: str, version_id: str | None = None) -> StoredMedia:
+        params = {"Bucket": self._bucket, "Key": key}
+        if version_id:
+            params["VersionId"] = version_id
+        try:
+            resp = self._s3.get_object(**params)
+            if resp.get("ContentLength", 0) > MAX_MEDIA_BYTES:
+                raise InfrastructureError(f"{key} passa do limite de anexo do Discord.")
+            body = resp["Body"].read()
+        except (ClientError, BotoCoreError) as exc:
+            raise InfrastructureError(f"S3 falhou ao ler {key}: {exc}") from exc
+        return StoredMedia(body, resp.get("VersionId"))

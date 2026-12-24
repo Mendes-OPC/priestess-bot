@@ -13,6 +13,7 @@ nunca é sobrescrita, e duas entradas com o mesmo arquivo são detectadas pelo h
 Este módulo não conhece S3, DynamoDB nem Discord.
 """
 
+import hashlib
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
@@ -26,7 +27,7 @@ from priestess.domain.arkdle import (
     RoundNotOpenError,
     UnknownOperatorError,
 )
-from priestess.domain.errors import DomainError
+from priestess.domain.errors import DomainError, InfrastructureError
 from priestess.domain.text import normalize_answer
 
 POINTS = 10
@@ -37,6 +38,10 @@ _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 class AlreadyGuessedError(DomainError):
     """O jogador já usou a tentativa da rodada."""
+
+
+class MediaIntegrityError(InfrastructureError):
+    """O arquivo lido não tem o SHA-256 esperado: não é publicado."""
 
 
 # --- Catálogo ----------------------------------------------------------------------------------
@@ -59,6 +64,15 @@ class MediaRef:
         elif self.key[len(IMAGE_PREFIX) :].split(".")[0] != self.sha256:
             found.append(f"chave não corresponde ao SHA-256: {self.key!r}")
         return found
+
+
+def check_integrity(ref: MediaRef, body: bytes) -> None:
+    """Confere o conteúdo pelo SHA-256 do catálogo (o ETag do S3 não serve para isso)."""
+    digest = hashlib.sha256(body).hexdigest()
+    if digest != ref.sha256:
+        raise MediaIntegrityError(
+            f"{ref.key}: SHA-256 {digest[:12]}… diferente do esperado {ref.sha256[:12]}…"
+        )
 
 
 @dataclass(frozen=True)

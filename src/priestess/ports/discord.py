@@ -1,5 +1,6 @@
 """Porta da API REST do Discord, usada pelo trabalho assíncrono e pelo agendador."""
 
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from priestess.domain.errors import DomainError, InfrastructureError
@@ -20,6 +21,15 @@ class AttachmentRejectedError(DomainError):
     """Anexo grande demais ou de origem que não é o CDN do Discord."""
 
 
+@dataclass(frozen=True)
+class Attachment:
+    """Arquivo enviado junto com uma mensagem (imagem do Guess Who)."""
+
+    filename: str
+    data: bytes
+    content_type: str = "image/png"
+
+
 class AttachmentFetcher(Protocol):
     def fetch_attachment(self, url: str, max_bytes: int) -> bytes: ...
 
@@ -31,8 +41,10 @@ class DiscordGateway(Protocol):
         self, guild_id: str, name: str, kind: int, parent_id: str | None = None
     ) -> str: ...
 
-    def post_message(self, channel_id: str, content: str) -> str:
-        """Publica sem menções e devolve o ID da mensagem."""
+    def post_message(
+        self, channel_id: str, content: str, attachment: Attachment | None = None
+    ) -> str:
+        """Publica sem menções (com um anexo, se houver) e devolve o ID da mensagem."""
         ...
 
     def is_member(self, guild_id: str, user_id: str) -> bool: ...

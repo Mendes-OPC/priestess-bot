@@ -6,11 +6,13 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from collections.abc import Callable
 from typing import Any
 
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.discord import (
+    Attachment,
     AttachmentRejectedError,
     DiscordForbiddenError,
     DiscordNotFoundError,
@@ -60,9 +62,15 @@ class DiscordRest:
             body["parent_id"] = parent_id
         return self._call("POST", f"/guilds/{guild_id}/channels", body)["id"]
 
-    def post_message(self, channel_id: str, content: str) -> str:
-        body = {"content": content, "allowed_mentions": NO_MENTIONS}
-        return self._call("POST", f"/channels/{channel_id}/messages", body)["id"]
+    def post_message(
+        self, channel_id: str, content: str, attachment: Attachment | None = None
+    ) -> str:
+        body: dict[str, Any] = {"content": content, "allowed_mentions": NO_MENTIONS}
+        path = f"/channels/{channel_id}/messages"
+        if attachment is None:
+            return self._call("POST", path, body)["id"]
+        body["attachments"] = [{"id": 0, "filename": attachment.filename}]
+        return self._call("POST", path, body, attachment=attachment)["id"]
 
     def is_member(self, guild_id: str, user_id: str) -> bool:
         try:
@@ -107,19 +115,28 @@ class DiscordRest:
 
     # Internos -----------------------------------------------------------------------------------
 
-    def _call(self, method: str, path: str, body: Any = None, auth: bool = True) -> Any:
+    def _call(
+        self,
+        method: str,
+        path: str,
+        body: Any = None,
+        auth: bool = True,
+        attachment: Attachment | None = None,
+    ) -> Any:
         for attempt in range(2):
-            headers = {"User-Agent": USER_AGENT, "Content-Type": "application/json"}
+            if attachment is None:
+                data = json.dumps(body).encode() if body is not None else None
+                content_type = "application/json"
+            else:
+                data, content_type = _multipart(body, attachment)
+            headers = {"User-Agent": USER_AGENT, "Content-Type": content_type}
             if auth:
                 headers["Authorization"] = f"Bot {self._token}"
-            request = urllib.request.Request(
-                API + path,
-                data=json.dumps(body).encode() if body is not None else None,
-                method=method,
-                headers=headers,
-            )
+            request = urllib.request.Request(API + path, data=data, method=method, headers=headers)
+            # Um anexo de alguns MB pode levar mais que os 10 s de uma chamada comum.
+            timeout = 10.0 if attachment is None else 30.0
             try:
-                with self._open(request, 10.0) as resp:
+                with self._open(request, timeout) as resp:
                     raw = resp.read()
                 return json.loads(raw) if raw else None
             except urllib.error.HTTPError as exc:
@@ -138,6 +155,24 @@ class DiscordRest:
             except (urllib.error.URLError, TimeoutError) as exc:
                 raise InfrastructureError(f"Discord indisponível: {exc}") from exc
         raise InfrastructureError("Discord limitou as requisições (429).")
+
+
+def _multipart(payload: Any, attachment: Attachment) -> tuple[bytes, str]:
+    """Corpo multipart/form-data: o JSON em `payload_json` e o arquivo em `files[0]`."""
+    boundary = uuid.uuid4().hex
+    filename = attachment.filename.replace('"', "")
+    parts = [
+        f"--{boundary}\r\n".encode(),
+        b'Content-Disposition: form-data; name="payload_json"\r\n',
+        b"Content-Type: application/json\r\n\r\n",
+        json.dumps(payload).encode(),
+        f"\r\n--{boundary}\r\n".encode(),
+        f'Content-Disposition: form-data; name="files[0]"; filename="{filename}"\r\n'.encode(),
+        f"Content-Type: {attachment.content_type}\r\n\r\n".encode(),
+        attachment.data,
+        f"\r\n--{boundary}--\r\n".encode(),
+    ]
+    return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
 def _check_cdn(url: str) -> None:

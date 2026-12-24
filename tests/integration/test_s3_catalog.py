@@ -152,3 +152,22 @@ def test_sem_catalogo_do_guess_who_o_erro_cita_o_jogo(s3):
 
     with pytest.raises(InfrastructureError, match="Guess Who"):
         S3GuessWhoCatalog(s3, BUCKET, Clock()).get()
+
+
+def test_media_store_le_a_versao_pedida(s3):
+    from priestess.adapters.s3.media_store import S3MediaStore
+
+    s3.put_bucket_versioning(Bucket=BUCKET, VersioningConfiguration={"Status": "Enabled"})
+    first = s3.put_object(Bucket=BUCKET, Key="guess-who/a.png", Body=b"v1")["VersionId"]
+    s3.put_object(Bucket=BUCKET, Key="guess-who/a.png", Body=b"v2")
+    store = S3MediaStore(s3, BUCKET)
+    assert store.read("guess-who/a.png").body == b"v2"
+    old = store.read("guess-who/a.png", first)
+    assert old.body == b"v1" and old.version_id == first
+
+
+def test_media_store_sem_o_arquivo_e_erro_de_infraestrutura(s3):
+    from priestess.adapters.s3.media_store import S3MediaStore
+
+    with pytest.raises(InfrastructureError):
+        S3MediaStore(s3, BUCKET).read("guess-who/nao-existe.png")
