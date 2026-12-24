@@ -93,7 +93,7 @@ class GuildRepo:
         self.ensured.append(guild_id)
 
 
-def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None):
+def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None, guess_who=None):
     jobs = jobs or Jobs()
     services = Services(
         ArkdleService(repo or Repo(), Catalog(), Clock()),
@@ -101,6 +101,7 @@ def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None):
         SeasonQueries(seasons or SeasonRepo(), Clock()),
         GuildInstallService(guilds or GuildRepo(), jobs, Clock()),
         CatalogQuery(),
+        guess_who,
     )
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
     return InteractionApp(verifier, services, Clock(), owner_id)
@@ -204,6 +205,7 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
     assert registered == {
         ("arkdle", "palpite"),
         ("arkdle", "dicas"),
+        ("guess-who", "palpite"),
         ("ranking", ""),
         ("temporada", "criar"),
         ("temporada", "listar"),
@@ -441,3 +443,91 @@ def test_opcao_de_arquivo_e_registrada_como_anexo():
 def test_servidor_de_administracao_pode_receber_so_os_comandos_do_proprietario():
     names = {c["name"] for c in registration_payload(include_owner=True, include_players=False)}
     assert names == {"temporada", "catalogo"}
+
+
+# --- Guess Who ---------------------------------------------------------------------------------
+
+
+class GuessWhoRepo:
+    def __init__(self, status=None):
+        from dataclasses import replace
+
+        from priestess.domain.guess_who import GuessWhoSession, SessionStatus
+        from tests.unit.test_guess_who import CHEN as GW_CHEN
+
+        session = GuessWhoSession.draw("g", DAY, GW_CHEN, GW_CHEN.images[0], closes_at(DAY), "t")
+        self.session = replace(session, status=status or SessionStatus.ACTIVE)
+        self.players, self.saved = {}, []
+
+    def get_session(self, guild_id, day):
+        return self.session if day == DAY else None
+
+    def get_participation(self, guild_id, day, user_id):
+        return self.players.get(user_id)
+
+    def save_guess(self, session, participation, display_name, now):
+        self.saved.append(participation)
+        self.players[participation.user_id] = participation
+
+
+def guess_who_app(repo):
+    from priestess.application.guess_who import GuessWhoService
+    from priestess.domain.guess_who import GuessWhoCatalog
+    from tests.unit.test_guess_who import AMIYA as GW_AMIYA
+    from tests.unit.test_guess_who import CHEN as GW_CHEN
+
+    class GwCatalog:
+        def get(self):
+            return GuessWhoCatalog([GW_CHEN, GW_AMIYA])
+
+    return app(guess_who=GuessWhoService(repo, GwCatalog(), Clock()))
+
+
+def guess_who_command(name):
+    payload = command("palpite", operador=name)
+    payload["data"]["name"] = "guess-who"
+    return payload
+
+
+def test_guess_who_acerto_responde_so_para_o_jogador():
+    repo = GuessWhoRepo()
+    resp = guess_who_app(repo).handle(event(guess_who_command("chen")))
+    assert json.loads(resp["body"])["data"]["flags"] == EPHEMERAL
+    assert "Acertou! +10 pontos" in reply(resp) and repo.saved[0].correct
+
+
+def test_guess_who_erro_avisa_que_a_tentativa_foi_usada():
+    content = reply(guess_who_app(GuessWhoRepo()).handle(event(guess_who_command("Amiya"))))
+    assert "Incorreto" in content and "tentativa de hoje foi usada" in content
+
+
+def test_guess_who_segunda_tentativa_e_recusada():
+    a = guess_who_app(GuessWhoRepo())
+    a.handle(event(guess_who_command("Amiya")))
+    assert (
+        reply(a.handle(event(guess_who_command("Chen")))) == "Você já usou sua tentativa de hoje."
+    )
+
+
+def test_guess_who_nome_desconhecido_nao_gasta():
+    repo = GuessWhoRepo()
+    content = reply(guess_who_app(repo).handle(event(guess_who_command("Chenn"))))
+    assert content == "Operador desconhecido: 'Chenn'." and repo.saved == []
+
+
+@pytest.mark.parametrize("status", ["SCHEDULED", "FAILED_TO_START"])
+def test_guess_who_sem_imagem_publicada_nao_tem_rodada(status):
+    from priestess.domain.guess_who import SessionStatus
+
+    content = reply(
+        guess_who_app(GuessWhoRepo(SessionStatus(status))).handle(event(guess_who_command("x")))
+    )
+    assert content == "Não há rodada do Guess Who hoje neste servidor."
+
+
+def test_ranking_tem_escopo_do_guess_who():
+    from priestess.handlers.ranking import SCOPES
+
+    cmds = {c["name"]: c for c in registration_payload()}
+    choices = [c["value"] for c in cmds["ranking"]["options"][0]["choices"]]
+    assert "guess-who" in choices and SCOPES["guess-who"] == "GUESS_WHO"

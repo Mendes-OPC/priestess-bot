@@ -124,6 +124,9 @@ Decisões (confirmadas em 23/12):
 18. (30/12) Palpite e revelação: `/guess-who palpite` com resposta efêmera, sem anúncio público;
     às 22h, revelação com a imagem original e o número de acertos; `/ranking escopo:guess-who`;
     o fim de temporada inclui o Guess Who.
+    **Código pronto** em 24/12 (`application/guess_who.py`, `handlers/guess_who.py`; o fim de
+    temporada já fecha os dois jogos pelo ciclo comum); ligado nas duas Lambdas. Falta deploy,
+    registro global dos comandos, envio das imagens e publicação do catálogo antes das 12h.
 19. (31/12) `/guess-who encerrar revelar|cancelar` (Gerenciar Servidor, autor registrado, sem
     encerramento repetido).
 20. (02/01) Deploy, teste nos dois servidores, seção do Guess Who no documento e README.

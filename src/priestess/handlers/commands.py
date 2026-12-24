@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from priestess.handlers import arkdle, catalog, ranking, seasons
+from priestess.handlers import arkdle, catalog, guess_who, ranking, seasons
 from priestess.handlers.interaction import SUB_COMMAND, Interaction
 from priestess.handlers.services import Services
 
@@ -64,6 +64,18 @@ COMMANDS: tuple[Command, ...] = (
         ),
     ),
     Command(
+        "guess-who",
+        "Guess Who: adivinhe o operador pela silhueta",
+        subcommands=(
+            Subcommand(
+                "palpite",
+                "Sua única tentativa de hoje (nome desconhecido não gasta a tentativa)",
+                guess_who.guess,
+                (Option("operador", "Nome do operador"),),
+            ),
+        ),
+    ),
+    Command(
         "ranking",
         "Ranking da temporada neste servidor",
         handler=ranking.show,
@@ -72,7 +84,7 @@ COMMANDS: tuple[Command, ...] = (
                 "escopo",
                 "Qual ranking mostrar",
                 required=False,
-                choices=(("Geral", "geral"), ("Arkdle", "arkdle")),
+                choices=(("Geral", "geral"), ("Arkdle", "arkdle"), ("Guess Who", "guess-who")),
             ),
         ),
     ),

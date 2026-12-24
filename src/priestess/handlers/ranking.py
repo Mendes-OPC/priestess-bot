@@ -6,7 +6,7 @@ from priestess.handlers.interaction import Interaction, deferred_private, deferr
 from priestess.handlers.services import Services
 from priestess.handlers.texts import RANKING_BUTTON
 
-SCOPES = {"geral": "ALL", "arkdle": "ARKDLE"}
+SCOPES = {"geral": "ALL", "arkdle": "ARKDLE", "guess-who": "GUESS_WHO"}
 
 
 def _job(interaction: Interaction, scope: str, cursor: str | None) -> dict[str, Any]:

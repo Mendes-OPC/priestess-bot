@@ -12,6 +12,7 @@ from priestess.adapters.aws_scheduler.season_schedules import SchedulerSeasonEnd
 from priestess.adapters.discord.rest import DiscordRest
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.adapters.dynamodb.arkdle_repository import DynamoArkdleRepository
+from priestess.adapters.dynamodb.guess_who_repository import DynamoGuessWhoRepository
 from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
@@ -27,6 +28,8 @@ from priestess.application.catalog_admin import (
     arkdle_catalog,
     guess_who_catalog,
 )
+from priestess.application.guess_who import GuessWhoService
+from priestess.application.guess_who_round import GuessWhoRound
 from priestess.application.installs import GuildInstallService
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
@@ -37,7 +40,7 @@ from priestess.application.setup import GuildSetupService
 from priestess.handlers.http import InteractionApp
 from priestess.handlers.scheduled import ScheduledApp
 from priestess.handlers.services import Services
-from priestess.handlers.texts import ArkdleTexts, SeasonTexts
+from priestess.handlers.texts import ArkdleTexts, GuessWhoTexts, SeasonTexts
 
 
 def build_interaction_app() -> InteractionApp:
@@ -47,6 +50,7 @@ def build_interaction_app() -> InteractionApp:
     repo = DynamoArkdleRepository(dynamodb, table)
     s3 = boto3.client("s3")
     catalog = S3ArkdleCatalog(s3, os.environ["CATALOG_BUCKET"], clock)
+    guess_who_catalog_s3 = S3GuessWhoCatalog(s3, os.environ["CATALOG_BUCKET"], clock)
     async_work = LambdaAsyncWork(boto3.client("lambda"), os.environ["SCHEDULED_FUNCTION"])
     services = Services(
         arkdle=ArkdleService(repo, catalog, clock),
@@ -56,9 +60,12 @@ def build_interaction_app() -> InteractionApp:
         catalog=CatalogStatusQuery(
             [
                 arkdle_catalog(catalog),
-                guess_who_catalog(S3GuessWhoCatalog(s3, os.environ["CATALOG_BUCKET"], clock)),
+                guess_who_catalog(guess_who_catalog_s3),
             ],
             S3CatalogStore(s3, os.environ["CATALOG_BUCKET"]),
+        ),
+        guess_who=GuessWhoService(
+            DynamoGuessWhoRepository(dynamodb, table), guess_who_catalog_s3, clock
         ),
     )
     verifier = SignatureVerifier(os.environ["DISCORD_PUBLIC_KEY"])
@@ -81,13 +88,18 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     guilds = DynamoGuildRepository(dynamodb, table)
     seasons = DynamoSeasonRepository(dynamodb, table)
     setup = GuildSetupService(guilds, discord, clock)
+    media = S3MediaStore(s3, bucket)
+    guess_who_s3 = S3GuessWhoCatalog(s3, bucket, clock)
     arkdle = ArkdleRound(DynamoArkdleRepository(dynamodb, table), catalog, setup, ArkdleTexts())
+    guess_who = GuessWhoRound(
+        DynamoGuessWhoRepository(dynamodb, table), guess_who_s3, media, setup, GuessWhoTexts()
+    )
     rounds = RoundService(
         guilds=guilds,
         seasons=seasons,
         setup=setup,
         clock=clock,
-        games=[arkdle],
+        games=[arkdle, guess_who],
         texts=ArkdleTexts(),
         owner=owner,
     )
@@ -101,8 +113,6 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     )
     creator = SeasonCreator(seasons, season_end, clock)
     ending = SeasonEndService(seasons, guilds, rounds, ranking, setup, owner, clock, SeasonTexts())
-    games = [arkdle_catalog(catalog), guess_who_catalog(S3GuessWhoCatalog(s3, bucket, clock))]
-    publisher = CatalogPublisher(
-        discord, S3CatalogStore(s3, bucket), games, S3MediaStore(s3, bucket)
-    )
+    games = [arkdle_catalog(catalog), guess_who_catalog(guess_who_s3)]
+    publisher = CatalogPublisher(discord, S3CatalogStore(s3, bucket), games, media)
     return ScheduledApp(rounds, setup, ranking, guilds, discord, creator, ending, publisher)
