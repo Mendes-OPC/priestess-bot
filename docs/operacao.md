@@ -72,6 +72,27 @@ Revise a folha: uma silhueta que virou borrão vai para `catalogs/guess-who/disa
 sorteada, mas o nome continua valendo como palpite). Rode de novo e publique com
 `/catalogo enviar jogo:Guess Who` anexando `catalogs/guess-who/operators.json`.
 
+## Acervo do Musiquiz
+
+Os trechos já recortados (MP3 ou OGG, até 60 s) ficam numa pasta fora do repositório, com uma
+planilha `musicas.csv` (UTF-8, separada por ponto e vírgula, como o Excel grava):
+
+```text
+arquivo;titulo;artista;aliases;ativo;id
+alive.mp3;Alive;Monster Siren Records;Alive (Instrumental);sim;
+```
+
+`aliases` separados por `|`; `ativo` vazio vale sim; `id` vazio vem do nome do arquivo e não
+deve mudar depois (é a chave do histórico). Confira primeiro sem enviar nada:
+
+```powershell
+python tools/sync_musiquiz.py --source "CAMINHO\trechos" --dry-run
+```
+
+A ferramenta confere o formato pelo conteúdo, mede a duração e lista todos os problemas antes de
+enviar. Sem erros, rode sem `--dry-run` e publique com `/catalogo enviar jogo:Musiquiz` anexando
+`catalogs/musiquiz/tracks.json`. São necessárias pelo menos 8 músicas ativas.
+
 ## Ler os logs
 
 Os nomes dos grupos de log estão nas saídas `ScheduledLogGroup` e `HttpLogGroup`. Cada execução

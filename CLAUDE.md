@@ -167,6 +167,10 @@ Decisões (confirmadas em 25/12):
     a agendada lê `musiquiz/*`. Falta deploy.
 23. (30/12) Acervo: `tools/sync_musiquiz.py` (formato real pelo conteúdo, duração, tamanho, chave
     por SHA-256, catálogo); `s3:PutObject` em `musiquiz/*` para o grupo `Operators`.
+    **Código pronto** em 25/12: planilha `musicas.csv` (`;`, UTF-8 com BOM, aliases com `|`, `id`
+    vazio = nome do arquivo), formato pelos primeiros bytes, duração pelo `mutagen` (só na
+    ferramenta), todos os problemas listados antes de enviar; seção em `docs/operacao.md`. Falta
+    deploy e os trechos do usuário.
 24. (01/01) Rodada, `/musiquiz palpite`, revelação com título, artista, duração e vencedores,
     `/musiquiz encerrar`; ligado nas duas Lambdas.
 25. (03/01) Deploy, carga, teste nos dois servidores, documento e README.

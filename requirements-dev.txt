@@ -3,3 +3,4 @@ pytest>=8.0
 ruff>=0.5
 moto[dynamodb,s3]>=5.0
 pillow>=10.0  # tools/sync_guess_who.py (silhuetas do Guess Who), fora da Lambda
+mutagen>=1.47  # tools/sync_musiquiz.py (duração dos trechos), fora da Lambda

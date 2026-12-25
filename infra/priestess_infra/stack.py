@@ -382,15 +382,20 @@ class PriestessStack(Stack):
                     iam.PolicyStatement(
                         actions=["cloudformation:DescribeStacks"], resources=[self.stack_id]
                     ),
-                    # tools/sync_guess_who.py: lista o que já subiu e envia só o que falta.
-                    # Sem DeleteObject: a chave vem do conteúdo e nada é sobrescrito.
+                    # tools/sync_guess_who.py e sync_musiquiz.py: listam o que já subiu e
+                    # enviam só o que falta. Sem DeleteObject: a chave vem do conteúdo e nada é
+                    # sobrescrito (trechos com histórico nunca são removidos, Q323).
                     iam.PolicyStatement(
                         actions=["s3:ListBucket"],
                         resources=[bucket.bucket_arn],
-                        conditions={"StringLike": {"s3:prefix": ["guess-who/*"]}},
+                        conditions={"StringLike": {"s3:prefix": ["guess-who/*", "musiquiz/*"]}},
                     ),
                     iam.PolicyStatement(
-                        actions=["s3:PutObject"], resources=[bucket.arn_for_objects("guess-who/*")]
+                        actions=["s3:PutObject"],
+                        resources=[
+                            bucket.arn_for_objects("guess-who/*"),
+                            bucket.arn_for_objects("musiquiz/*"),
+                        ],
                     ),
                 ],
             )
