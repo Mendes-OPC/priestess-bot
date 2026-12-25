@@ -1,4 +1,6 @@
-"""Porta de persistência do Guess Who (mesmo desenho de chaves do Arkdle, seção 7).
+"""Porta de persistência dos jogos de mídia (mesmo desenho de chaves do Arkdle, seção 7).
+
+Uma instância por jogo: as chaves levam o nome do jogo (GUESS_WHO, MUSIQUIZ).
 
 Contrato de erros:
 - RoundNotOpenError: a rodada foi encerrada entre a leitura e a escrita.
@@ -11,26 +13,26 @@ Contrato de erros:
 from datetime import date, datetime
 from typing import Protocol
 
-from priestess.domain.guess_who import GuessWhoParticipation, GuessWhoSession
+from priestess.domain.media_game import MediaParticipation, MediaSession
 from priestess.domain.selection import Selection
 
 
-class GuessWhoRepository(Protocol):
-    def get_session(self, guild_id: str, round_date: date) -> GuessWhoSession | None: ...
+class MediaGameRepository(Protocol):
+    def get_session(self, guild_id: str, round_date: date) -> MediaSession | None: ...
 
-    def create_session(self, session: GuessWhoSession, selection: Selection, now: datetime) -> bool:
-        """Grava a sessão (com o snapshot das imagens) e o uso do operador. False se já existia."""
+    def create_session(self, session: MediaSession, selection: Selection, now: datetime) -> bool:
+        """Grava a sessão (com o snapshot da mídia) e o uso do item. False se já existia."""
         ...
 
     def save_transition(
         self,
-        before: GuessWhoSession,
-        after: GuessWhoSession,
+        before: MediaSession,
+        after: MediaSession,
         public_message_id: str | None = None,
         closed_by: str | None = None,
     ) -> None:
         """Muda o estado se ainda for o de `before` (senão ConflictError). `closed_by` registra
-        quem encerrou manualmente (/guess-who encerrar)."""
+        quem encerrou manualmente (/<jogo> encerrar)."""
         ...
 
     def record_start_failure(self, guild_id: str, round_date: date, error: str) -> int:
@@ -41,20 +43,18 @@ class GuessWhoRepository(Protocol):
 
     def get_participation(
         self, guild_id: str, round_date: date, user_id: str
-    ) -> GuessWhoParticipation | None: ...
+    ) -> MediaParticipation | None: ...
 
-    def list_participations(
-        self, guild_id: str, round_date: date
-    ) -> list[GuessWhoParticipation]: ...
+    def list_participations(self, guild_id: str, round_date: date) -> list[MediaParticipation]: ...
 
     def save_guess(
         self,
-        session: GuessWhoSession,
-        participation: GuessWhoParticipation,
+        session: MediaSession,
+        participation: MediaParticipation,
         display_name: str,
         now: datetime,
     ) -> None:
-        """Participação única + placares (GUESS_WHO e ALL) numa transação."""
+        """Participação única + placares (do jogo e ALL) numa transação."""
         ...
 
     def reveal_pending(self, guild_id: str, round_date: date) -> bool:

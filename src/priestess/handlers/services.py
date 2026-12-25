@@ -1,11 +1,12 @@
 """Dependências que os handlers de comando recebem, montadas na raiz de composição."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from priestess.application.arkdle import ArkdleService
 from priestess.application.catalog_admin import CatalogStatusQuery
-from priestess.application.guess_who import GuessWhoService
 from priestess.application.installs import GuildInstallService
+from priestess.application.media_game import MediaGameService
 from priestess.application.seasons import SeasonQueries
 from priestess.ports.discord import AsyncWork
 
@@ -17,4 +18,5 @@ class Services:
     seasons: SeasonQueries
     installs: GuildInstallService
     catalog: CatalogStatusQuery
-    guess_who: GuessWhoService | None = None
+    media_games: Mapping[str, MediaGameService] = field(default_factory=dict)
+    """Serviço de cada jogo de mídia, pelo nome da especificação ("guess_who")."""

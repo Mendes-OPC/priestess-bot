@@ -12,8 +12,8 @@ from priestess.adapters.aws_scheduler.season_schedules import SchedulerSeasonEnd
 from priestess.adapters.discord.rest import DiscordRest
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.adapters.dynamodb.arkdle_repository import DynamoArkdleRepository
-from priestess.adapters.dynamodb.guess_who_repository import DynamoGuessWhoRepository
 from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
+from priestess.adapters.dynamodb.media_game_repository import DynamoMediaGameRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog, S3GuessWhoCatalog
@@ -28,9 +28,10 @@ from priestess.application.catalog_admin import (
     arkdle_catalog,
     guess_who_catalog,
 )
-from priestess.application.guess_who import GuessWhoService
-from priestess.application.guess_who_round import GuessWhoRound
+from priestess.application.guess_who import GUESS_WHO
 from priestess.application.installs import GuildInstallService
+from priestess.application.media_game import MediaGameService
+from priestess.application.media_round import MediaGameRound
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
@@ -64,9 +65,11 @@ def build_interaction_app() -> InteractionApp:
             ],
             S3CatalogStore(s3, os.environ["CATALOG_BUCKET"]),
         ),
-        guess_who=GuessWhoService(
-            DynamoGuessWhoRepository(dynamodb, table), guess_who_catalog_s3, clock
-        ),
+        media_games={
+            GUESS_WHO.name: MediaGameService(
+                GUESS_WHO, _guess_who_repo(dynamodb, table), guess_who_catalog_s3, clock
+            )
+        },
     )
     verifier = SignatureVerifier(os.environ["DISCORD_PUBLIC_KEY"])
     return InteractionApp(verifier, services, clock, os.environ["OWNER_ID"])
@@ -91,8 +94,8 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     media = S3MediaStore(s3, bucket)
     guess_who_s3 = S3GuessWhoCatalog(s3, bucket, clock)
     arkdle = ArkdleRound(DynamoArkdleRepository(dynamodb, table), catalog, setup, ArkdleTexts())
-    guess_who = GuessWhoRound(
-        DynamoGuessWhoRepository(dynamodb, table), guess_who_s3, media, setup, GuessWhoTexts()
+    guess_who = MediaGameRound(
+        GUESS_WHO, _guess_who_repo(dynamodb, table), guess_who_s3, media, setup, GuessWhoTexts()
     )
     rounds = RoundService(
         guilds=guilds,
@@ -116,5 +119,17 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     games = [arkdle_catalog(catalog), guess_who_catalog(guess_who_s3)]
     publisher = CatalogPublisher(discord, S3CatalogStore(s3, bucket), games, media)
     return ScheduledApp(
-        rounds, setup, ranking, guilds, discord, creator, ending, publisher, guess_who
+        rounds,
+        setup,
+        ranking,
+        guilds,
+        discord,
+        creator,
+        ending,
+        publisher,
+        media_games={GUESS_WHO.name: guess_who},
     )
+
+
+def _guess_who_repo(dynamodb: object, table: str) -> DynamoMediaGameRepository:
+    return DynamoMediaGameRepository(dynamodb, table, "GUESS_WHO", GUESS_WHO.rules.title)

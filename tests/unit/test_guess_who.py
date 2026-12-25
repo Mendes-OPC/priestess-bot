@@ -1,4 +1,4 @@
-"""Regras do Guess Who: catálogo com imagens, snapshot, tentativa única e pontuação."""
+"""Regras do Guess Who: catálogo com imagens e as regras comuns de mídia com 10 pontos."""
 
 import hashlib
 from dataclasses import replace
@@ -6,25 +6,27 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from priestess.domain.arkdle import (
-    InvalidCatalogError,
-    InvalidTransitionError,
-    RoundNotOpenError,
-    UnknownOperatorError,
-)
+from priestess.domain.arkdle import InvalidCatalogError, InvalidTransitionError, RoundNotOpenError
 from priestess.domain.guess_who import (
     POINTS,
-    AlreadyGuessedError,
+    RULES,
     GuessWhoCatalog,
     GuessWhoOperator,
-    GuessWhoSession,
-    MediaRef,
     OperatorImage,
-    SessionStatus,
     check_publishable,
+    media_options,
     parse_catalog,
-    submit_guess,
+    round_media,
+    snapshot,
 )
+from priestess.domain.media_game import (
+    AlreadyGuessedError,
+    MediaRef,
+    MediaSession,
+    SessionStatus,
+    UnknownAnswerError,
+)
+from priestess.domain.media_game import submit_guess as submit
 
 DAY = date(2026, 12, 24)
 CLOSES = datetime(2026, 12, 25, 1, 0, tzinfo=UTC)
@@ -49,9 +51,13 @@ AMIYA = op("amiya", "Amiya")
 CATALOG = GuessWhoCatalog([CHEN, AMIYA])
 
 
-def session(status=SessionStatus.ACTIVE) -> GuessWhoSession:
-    s = GuessWhoSession.draw("g", DAY, CHEN, CHEN.images[1], CLOSES, "t1")
+def session(status=SessionStatus.ACTIVE) -> MediaSession:
+    s = MediaSession("g", DAY, snapshot(CHEN), round_media(CHEN.images[1]), CLOSES, "t1")
     return replace(s, status=status)
+
+
+def submit_guess(session, user, previous, guess, catalog, now):
+    return submit(session, user, previous, guess, catalog, RULES, now)
 
 
 # --- Catálogo ----------------------------------------------------------------------------------
@@ -143,12 +149,14 @@ def test_publicar_exige_operadores_suficientes():
 def test_snapshot_guarda_operador_e_imagem_sorteada():
     s = session(SessionStatus.SCHEDULED)
     assert s.answer.name == "Ch'en" and s.answer.aliases == ("Chen",)
-    assert s.image == CHEN.images[1]
+    assert s.media.published == CHEN.images[1].obscured
+    assert s.media.revealed == CHEN.images[1].original
 
 
-def test_imagem_de_outro_operador_e_recusada():
-    with pytest.raises(ValueError):
-        GuessWhoSession.draw("g", DAY, CHEN, AMIYA.images[0], CLOSES, "t1")
+def test_sorteio_escolhe_entre_as_artes_do_operador():
+    options = media_options(CHEN)
+    assert [m.published for m in options] == [i.obscured for i in CHEN.images]
+    assert [m.revealed for m in options] == [i.original for i in CHEN.images]
 
 
 def test_falha_de_inicio_so_a_partir_de_agendada():
@@ -186,7 +194,7 @@ def test_segunda_tentativa_e_recusada_mesmo_depois_de_errar():
 
 
 def test_nome_desconhecido_nao_gasta_a_tentativa():
-    with pytest.raises(UnknownOperatorError):
+    with pytest.raises(UnknownAnswerError, match="Operador desconhecido"):
         submit_guess(session(), "u", None, "Chenn", CATALOG, NOW)
 
 

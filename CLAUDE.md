@@ -137,3 +137,31 @@ Decisões (confirmadas em 23/12):
     Deploy dos Dias 18–19, comandos globais, 718 imagens e catálogo no ar em 24/12. Documento v0.7
     (seção 6.5, 8.1, 8.2 e 8.4) e README atualizados em 24/12. Falta o teste: primeira rodada em
     25/12 às 12h nos dois servidores, palpite, revelação às 22h e um `/guess-who encerrar`.
+
+## Plano 4 (26/12/2026–03/01/2027, ~3–4 h/dia): Musiquiz
+
+Meta: o Musiquiz no ar nos dois servidores. Requisitos: seção 13 do Mestre (Perguntas 306–429),
+no recorte do MVP (sem verificação periódica, CloudTrail, perfil/histórico nem Legal Hold).
+O teste do Guess Who (25/12) e o roteiro do Arkdle seguem em paralelo; correções têm prioridade.
+
+Decisões (confirmadas em 25/12):
+- Generalizar o jogo de mídia do Guess Who (sessão, participação única, repositório, rodada,
+  encerramento), não copiar. Cada jogo informa catálogo, pontos, tipo do anexo e textos.
+- Abertura com as mesmas 3 tentativas do Guess Who (não as 5 espaçadas da Q329); duplicata pelo
+  SHA-256 (não pelo nome, Q350; conflito já anotado na pendência 430 do Mestre).
+- Trechos recortados e metadados preparados pelo usuário (Q311); o acervo legado não tem áudio.
+
+21. (26/12) Generalização: o Guess Who vira configuração do jogo de mídia, sem mudar comportamento.
+    **Feito** em 25/12: `domain/media_game.py` (sessão, participação, tentativa única, integridade),
+    `application/media_game.py` (`MediaGameSpec` e `MediaGameService`), `application/media_round.py`,
+    `DynamoMediaGameRepository(game, title)` e `handlers/media_game.py` (handlers por jogo); o Guess
+    Who é `application/guess_who.py` (`GUESS_WHO`). A sessão grava `media.published/revealed` e
+    ainda lê o formato antigo (`image.obscured/original`); o anúncio manual é `media_announce`
+    (aceita `guess_who_announce`). Falta deploy.
+22. (28/12) Domínio e catálogo do Musiquiz: título, artista principal, aliases (ambiguidade
+    rejeitada, título incluído), duração; 15 pontos; escopo `MUSIQUIZ` no ranking.
+23. (30/12) Acervo: `tools/sync_musiquiz.py` (formato real pelo conteúdo, duração, tamanho, chave
+    por SHA-256, catálogo); `s3:PutObject` em `musiquiz/*` para o grupo `Operators`.
+24. (01/01) Rodada, `/musiquiz palpite`, revelação com título, artista, duração e vencedores,
+    `/musiquiz encerrar`; ligado nas duas Lambdas.
+25. (03/01) Deploy, carga, teste nos dois servidores, documento e README.

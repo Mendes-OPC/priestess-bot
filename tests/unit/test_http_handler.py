@@ -93,7 +93,7 @@ class GuildRepo:
         self.ensured.append(guild_id)
 
 
-def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None, guess_who=None):
+def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None, media_games=None):
     jobs = jobs or Jobs()
     services = Services(
         ArkdleService(repo or Repo(), Catalog(), Clock()),
@@ -101,7 +101,7 @@ def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None, guess
         SeasonQueries(seasons or SeasonRepo(), Clock()),
         GuildInstallService(guilds or GuildRepo(), jobs, Clock()),
         CatalogQuery(),
-        guess_who,
+        media_games or {},
     )
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
     return InteractionApp(verifier, services, Clock(), owner_id)
@@ -453,10 +453,12 @@ class GuessWhoRepo:
     def __init__(self, status=None):
         from dataclasses import replace
 
-        from priestess.domain.guess_who import GuessWhoSession, SessionStatus
+        from priestess.domain.guess_who import round_media, snapshot
+        from priestess.domain.media_game import MediaSession, SessionStatus
         from tests.unit.test_guess_who import CHEN as GW_CHEN
 
-        session = GuessWhoSession.draw("g", DAY, GW_CHEN, GW_CHEN.images[0], closes_at(DAY), "t")
+        media = round_media(GW_CHEN.images[0])
+        session = MediaSession("g", DAY, snapshot(GW_CHEN), media, closes_at(DAY), "t")
         self.session = replace(session, status=status or SessionStatus.ACTIVE)
         self.players, self.saved = {}, []
 
@@ -479,7 +481,8 @@ class GuessWhoRepo:
 
 
 def guess_who_app(repo, jobs=None):
-    from priestess.application.guess_who import GuessWhoService
+    from priestess.application.guess_who import GUESS_WHO
+    from priestess.application.media_game import MediaGameService
     from priestess.domain.guess_who import GuessWhoCatalog
     from tests.unit.test_guess_who import AMIYA as GW_AMIYA
     from tests.unit.test_guess_who import CHEN as GW_CHEN
@@ -488,7 +491,8 @@ def guess_who_app(repo, jobs=None):
         def get(self):
             return GuessWhoCatalog([GW_CHEN, GW_AMIYA])
 
-    return app(jobs=jobs, guess_who=GuessWhoService(repo, GwCatalog(), Clock()))
+    service = MediaGameService(GUESS_WHO, repo, GwCatalog(), Clock())
+    return app(jobs=jobs, media_games={"guess_who": service})
 
 
 def guess_who_command(name):
@@ -525,7 +529,7 @@ def test_guess_who_nome_desconhecido_nao_gasta():
 
 @pytest.mark.parametrize("status", ["SCHEDULED", "FAILED_TO_START"])
 def test_guess_who_sem_imagem_publicada_nao_tem_rodada(status):
-    from priestess.domain.guess_who import SessionStatus
+    from priestess.domain.media_game import SessionStatus
 
     content = reply(
         guess_who_app(GuessWhoRepo(SessionStatus(status))).handle(event(guess_who_command("x")))
@@ -570,7 +574,12 @@ def test_revelar_conclui_registra_o_autor_e_agenda_o_anuncio():
     assert "revelação sai em #guess-who" in content
     assert repo.session.status.value == "COMPLETED" and repo.closed_by == "u1"
     assert jobs.sent == [
-        {"action": "guess_who_announce", "guild_id": "g", "round_date": DAY.isoformat()}
+        {
+            "action": "media_announce",
+            "game": "guess_who",
+            "guild_id": "g",
+            "round_date": DAY.isoformat(),
+        }
     ]
 
 

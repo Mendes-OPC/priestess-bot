@@ -6,7 +6,7 @@ Eventos aceitos:
   A abertura das 12h também processa fins pendentes (recuperação, seção 6.4).
 - {"action": "setup", "guild_id": "..."}
 - {"action": "ranking" | "announce_win" | "create_season" | "upload_catalog"
-  | "guess_who_announce", ...}, enviados
+  | "media_announce", ...}, enviados
   pela função HTTP.
 
 Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
@@ -15,12 +15,13 @@ tentativas, manda o evento para a fila de destino de falha (ADR-007).
 
 import json
 import logging
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
 from priestess.application.catalog_admin import CatalogPublisher
-from priestess.application.guess_who_round import GuessWhoRound
+from priestess.application.media_round import MediaGameRound
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundReport, RoundService
 from priestess.application.season_end import SeasonEndService
@@ -50,7 +51,8 @@ class ScheduledApp:
     seasons: SeasonCreator
     season_end: SeasonEndService
     catalog: CatalogPublisher
-    guess_who: GuessWhoRound | None = None
+    media_games: Mapping[str, MediaGameRound] = field(default_factory=dict)
+    """Rodada de cada jogo de mídia, pelo nome (para o anúncio do encerramento manual)."""
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
@@ -75,8 +77,11 @@ class ScheduledApp:
             return self._create_season(event)
         if action == "upload_catalog":
             return self._upload_catalog(event)
+        if action == "media_announce":
+            return self._media_announce(event, event["game"])
         if action == "guess_who_announce":
-            return self._guess_who_announce(event)
+            # Formato anterior à generalização (Dia 19); só um evento em voo pode trazê-lo.
+            return self._media_announce(event, "guess_who")
         raise ValueError(f"Ação desconhecida: {action!r}")
 
     def _report(self, action: str, report: RoundReport) -> dict[str, Any]:
@@ -110,16 +115,17 @@ class ScheduledApp:
             self.discord.post_message(channel, content)
         return {"action": "announce_win", "posted": bool(channel)}
 
-    def _guess_who_announce(self, event: dict[str, Any]) -> dict[str, Any]:
+    def _media_announce(self, event: dict[str, Any], game: str) -> dict[str, Any]:
         """Anúncio do encerramento manual. Idempotente: só publica o que ainda está pendente;
         uma falha escapa e a Lambda retenta (e as 22h ainda cobrem)."""
-        if self.guess_who is None:
-            raise ValueError("Guess Who não está configurado.")
+        round_ = self.media_games.get(game)
+        if round_ is None:
+            raise ValueError(f"Jogo de mídia desconhecido: {game!r}")
         guild_id = event["guild_id"]
-        self.guess_who.close_guild(
+        round_.close_guild(
             self.guilds.get(guild_id), guild_id, date.fromisoformat(event["round_date"])
         )
-        return {"action": "guess_who_announce", "guild_id": guild_id}
+        return {"action": "media_announce", "game": game, "guild_id": guild_id}
 
     def _create_season(self, event: dict[str, Any]) -> dict[str, Any]:
         season = Season(

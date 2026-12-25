@@ -229,7 +229,7 @@ def test_catalogo_vai_para_o_jogo_escolhido():
     assert publisher.urls == [("guess_who", "https://cdn/x.json"), ("arkdle", "https://cdn/x.json")]
 
 
-def test_anuncio_do_encerramento_manual_vai_para_o_guess_who():
+def test_anuncio_do_encerramento_manual_vai_para_o_jogo_certo():
     class Game:
         def __init__(self):
             self.calls = []
@@ -240,7 +240,25 @@ def test_anuncio_do_encerramento_manual_vai_para_o_guess_who():
 
     game = Game()
     a, _, _ = app()
-    a = replace(a, guess_who=game)
-    result = a.handle({"action": "guess_who_announce", "guild_id": "g", "round_date": "2026-12-24"})
-    assert result == {"action": "guess_who_announce", "guild_id": "g"}
+    a = replace(a, media_games={"guess_who": game})
+    event = {"action": "media_announce", "game": "guess_who", "guild_id": "g"}
+    result = a.handle({**event, "round_date": "2026-12-24"})
+    assert result == {"action": "media_announce", "game": "guess_who", "guild_id": "g"}
     assert game.calls == [("g", "g", date(2026, 12, 24))]
+
+    # Evento no formato anterior à generalização, ainda em voo durante o deploy.
+    a.handle({"action": "guess_who_announce", "guild_id": "g", "round_date": "2026-12-24"})
+    assert len(game.calls) == 2
+
+
+def test_anuncio_de_jogo_desconhecido_falha_para_a_lambda_retentar():
+    a, _, _ = app()
+    with pytest.raises(ValueError, match="musiquiz"):
+        a.handle(
+            {
+                "action": "media_announce",
+                "game": "musiquiz",
+                "guild_id": "g",
+                "round_date": "2026-12-24",
+            }
+        )

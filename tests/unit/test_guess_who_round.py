@@ -4,17 +4,14 @@ import random
 
 import pytest
 
-from priestess.application.guess_who_round import MAX_START_ATTEMPTS, GuessWhoRound
+from priestess.application.guess_who import GUESS_WHO
+from priestess.application.media_round import MAX_START_ATTEMPTS, MediaGameRound
 from priestess.application.rounds import RoundService
 from priestess.application.setup import GuildSetupService
 from priestess.domain.errors import InfrastructureError
-from priestess.domain.guess_who import (
-    GuessWhoCatalog,
-    GuessWhoParticipation,
-    MediaIntegrityError,
-    SessionStatus,
-)
+from priestess.domain.guess_who import GuessWhoCatalog
 from priestess.domain.guild import GuildConfig
+from priestess.domain.media_game import MediaIntegrityError, MediaParticipation, SessionStatus
 from priestess.handlers.texts import ArkdleTexts, GuessWhoTexts
 from priestess.ports.catalog import StoredMedia
 from tests.unit.test_guess_who import AMIYA, CHEN
@@ -111,7 +108,9 @@ def build(discord=None, media=None):
     clock = Clock(OPEN_AT)
     setup = GuildSetupService(guilds, discord, clock)
     repo, media = Repo(), media or Media()
-    game = GuessWhoRound(repo, Catalog(), media, setup, GuessWhoTexts(), random.Random(1))
+    game = MediaGameRound(
+        GUESS_WHO, repo, Catalog(), media, setup, GuessWhoTexts(), random.Random(1)
+    )
     service = RoundService(guilds, Seasons(SEASON), setup, clock, [game], ArkdleTexts())
     return service, repo, discord, media
 
@@ -129,15 +128,15 @@ def test_abre_com_a_silhueta_como_anexo_sem_revelar_o_nome():
     assert session.answer.name not in content
     attachment = discord.files[-1]
     assert attachment.filename == "guess-who.png"  # nunca o nome do operador
-    assert attachment.data == SEEDS[session.image.obscured.key].encode()
+    assert attachment.data == SEEDS[session.media.published.key].encode()
 
 
 def test_snapshot_guarda_a_versao_conferida_e_a_publicacao_rele_essa_versao():
     service, repo, _, media = build()
     service.open_rounds(OPEN_AT)
     session = repo.get_session("g", DAY)
-    assert session.image.obscured.version_id == "v1"
-    assert media.reads == [(session.image.obscured.key, None), (session.image.obscured.key, "v1")]
+    assert session.media.published.version_id == "v1"
+    assert media.reads == [(session.media.published.key, None), (session.media.published.key, "v1")]
 
 
 def test_abertura_repetida_nao_publica_de_novo():
@@ -165,7 +164,7 @@ def test_falha_na_publicacao_reaproveita_a_sessao():
 
     assert service.open_rounds(OPEN_AT).done == ["g"]  # retentativa da Lambda
     second = repo.get_session("g", DAY)
-    assert second.answer == first.answer and second.image == first.image
+    assert second.answer == first.answer and second.media == first.media
     assert second.status is SessionStatus.ACTIVE and len(discord.files) == 1
 
 
@@ -195,8 +194,8 @@ def opened():
     service.open_rounds(OPEN_AT)
     session = repo.get_session("g", DAY)
     repo.players[("g", DAY)] = [
-        GuessWhoParticipation("u1", session.answer.id, True, 10),
-        GuessWhoParticipation("u2", "outro", False, 0),
+        MediaParticipation("u1", session.answer.id, True, 10),
+        MediaParticipation("u2", "outro", False, 0),
     ]
     return service, repo, discord, media, session
 
@@ -207,7 +206,7 @@ def test_revela_com_a_imagem_original_e_os_acertos():
     assert repo.get_session("g", DAY).status is SessionStatus.COMPLETED
     _, content = discord.posts[-1]
     assert f"Era **{session.answer.name}**" in content and "1 de 2 acertaram" in content
-    assert discord.files[-1].data == SEEDS[session.image.original.key].encode()
+    assert discord.files[-1].data == SEEDS[session.media.revealed.key].encode()
 
 
 def test_revelacao_repetida_nao_publica_de_novo():
@@ -219,7 +218,7 @@ def test_revelacao_repetida_nao_publica_de_novo():
 
 def test_original_indisponivel_revela_so_com_o_nome():
     service, _, discord, media, session = opened()
-    media.corrupt.add(session.image.original.key)
+    media.corrupt.add(session.media.revealed.key)
     service.close_rounds(CLOSE_AT)
     _, content = discord.posts[-1]
     assert session.answer.name in content and "indisponível" in content
@@ -242,7 +241,7 @@ def test_dia_abandonado_nao_entra_no_encerramento():
 
 
 def test_integridade_e_conferida_pelo_sha256():
-    from priestess.domain.guess_who import check_integrity
+    from priestess.domain.media_game import check_integrity
     from tests.unit.test_guess_who import ref
 
     check_integrity(ref("x"), b"x")
@@ -279,4 +278,4 @@ def test_revelacao_manual_usa_a_mesma_revelacao_das_22h():
     game, _, discord, session = manual(reveal=True)
     game.close_guild(GuildConfig("g"), "g", DAY)
     assert f"Era **{session.answer.name}**" in discord.posts[-1][1]
-    assert discord.files[-1].data == SEEDS[session.image.original.key].encode()
+    assert discord.files[-1].data == SEEDS[session.media.revealed.key].encode()

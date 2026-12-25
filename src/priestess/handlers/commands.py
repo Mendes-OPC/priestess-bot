@@ -8,8 +8,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from priestess.handlers import arkdle, catalog, guess_who, ranking, seasons
+from priestess.handlers import arkdle, catalog, ranking, seasons
 from priestess.handlers.interaction import SUB_COMMAND, Interaction
+from priestess.handlers.media_game import close_handler, guess_handler
 from priestess.handlers.services import Services
 
 STRING = 3
@@ -70,13 +71,13 @@ COMMANDS: tuple[Command, ...] = (
             Subcommand(
                 "palpite",
                 "Sua única tentativa de hoje (nome desconhecido não gasta a tentativa)",
-                guess_who.guess,
+                guess_handler("guess_who", "operador"),
                 (Option("operador", "Nome do operador"),),
             ),
             Subcommand(
                 "encerrar",
                 "Encerra a rodada de hoje antes das 22h (Gerenciar Servidor)",
-                guess_who.close,
+                close_handler("guess_who"),
                 (
                     Option(
                         "acao",

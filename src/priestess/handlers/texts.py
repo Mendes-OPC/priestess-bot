@@ -8,7 +8,8 @@ from priestess.application.ranking import RankingPage
 from priestess.application.seasons import SeasonView
 from priestess.domain.arkdle import ArkdleSession, Hint
 from priestess.domain.calendar import GAME_TZ
-from priestess.domain.guess_who import POINTS, GuessWhoSession
+from priestess.domain.guess_who import POINTS
+from priestess.domain.media_game import MediaSession
 from priestess.domain.season import Season
 from priestess.ports.ranking_repository import RankingRow
 
@@ -125,19 +126,19 @@ MEDALS = ("🥇", "🥈", "🥉")
 
 
 class GuessWhoTexts:
-    """Implementa a porta GuessWhoTextsPort. Nada aqui pode revelar o operador antes das 22h."""
+    """Implementa a porta MediaTextsPort. Nada aqui pode revelar o operador antes das 22h."""
 
-    def opened(self, session: GuessWhoSession) -> str:
+    def opened(self, session: MediaSession) -> str:
         return (
             "🕵️ **O Guess Who de hoje começou!** Quem é este operador?\n"
             f"Você tem **uma** tentativa até as 22h, e acertar vale {POINTS} pontos. "
             "Use `/guess-who palpite`."
         )
 
-    def revealed(self, session: GuessWhoSession, winners: int, players: int, image_ok: bool) -> str:
+    def revealed(self, session: MediaSession, winners: int, players: int, media_ok: bool) -> str:
         who = "ninguém acertou" if winners == 0 else f"{winners} de {players} acertaram"
         text = f"⏰ **Guess Who encerrado!** Era **{session.answer.name}**: {who}."
-        if not image_ok:
+        if not media_ok:
             text += "\nA imagem original está indisponível no momento."
         return text
 

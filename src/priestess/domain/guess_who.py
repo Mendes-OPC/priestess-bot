@@ -1,78 +1,30 @@
-"""Regras puras do Guess Who (Documento Mestre, seção 6).
+"""Regras próprias do Guess Who (Documento Mestre, seção 6): o catálogo de operadores com imagens.
 
-- Uma imagem obscurecida por Guild e por dia; às 22h, revelação com a imagem original.
-- Uma tentativa por jogador, mesmo que erre. Acerto vale 10 pontos, sem distinção de ordem.
-- Sem dicas. Um nome que não é operador do catálogo é recusado e não gasta a tentativa (mesma
-  regra do Arkdle: um erro de digitação não deve custar a rodada).
-- A sessão guarda um snapshot do operador e das imagens (chave, VersionId e SHA-256). Palpite,
-  revelação e histórico usam o snapshot, nunca o catálogo atual.
+A rodada (uma silhueta por Guild e por dia, uma tentativa, revelação com a arte original) segue
+as regras comuns de `media_game.py`. Aqui ficam só o que é do Guess Who:
 
-As imagens ficam no S3 numa chave derivada do conteúdo (`guess-who/<sha256>.<ext>`): uma imagem
-nunca é sobrescrita, e duas entradas com o mesmo arquivo são detectadas pelo hash.
+- Acerto vale 10 pontos.
+- Cada operador tem uma ou mais artes; cada arte é um par silhueta (publicada) + original
+  (revelação), em `guess-who/<sha256>.<ext>`.
+- Nome e aliases de operadores não podem se repetir, e um arquivo não pode aparecer duas vezes.
 
 Este módulo não conhece S3, DynamoDB nem Discord.
 """
 
-import hashlib
-import re
 from collections.abc import Iterable
-from dataclasses import dataclass, replace
-from datetime import date, datetime
-from enum import StrEnum
+from dataclasses import dataclass
 
-from priestess.domain.arkdle import (
-    MIN_AVAILABLE,
-    InvalidCatalogError,
-    InvalidTransitionError,
-    RoundNotOpenError,
-    UnknownOperatorError,
-)
-from priestess.domain.errors import DomainError, InfrastructureError
+from priestess.domain.arkdle import MIN_AVAILABLE, InvalidCatalogError
+from priestess.domain.media_game import AnswerSnapshot, MediaRef, MediaRules, RoundMedia
 from priestess.domain.text import normalize_answer
 
 POINTS = 10
 IMAGE_PREFIX = "guess-who/"
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg")
-_SHA256 = re.compile(r"[0-9a-f]{64}")
-
-
-class AlreadyGuessedError(DomainError):
-    """O jogador já usou a tentativa da rodada."""
-
-
-class MediaIntegrityError(InfrastructureError):
-    """O arquivo lido não tem o SHA-256 esperado: não é publicado."""
+RULES = MediaRules(title="Guess Who", points=POINTS, unknown_label="Operador desconhecido")
 
 
 # --- Catálogo ----------------------------------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class MediaRef:
-    """Um arquivo no S3. `version_id` só é conhecido ao ler o objeto (snapshot da sessão)."""
-
-    key: str
-    sha256: str
-    version_id: str | None = None
-
-    def problems(self) -> list[str]:
-        found = []
-        if not _SHA256.fullmatch(self.sha256):
-            found.append(f"SHA-256 inválido em {self.key!r}")
-        if not self.key.startswith(IMAGE_PREFIX) or not self.key.lower().endswith(IMAGE_EXTENSIONS):
-            found.append(f"chave fora de {IMAGE_PREFIX}*.png|jpg|jpeg: {self.key!r}")
-        elif self.key[len(IMAGE_PREFIX) :].split(".")[0] != self.sha256:
-            found.append(f"chave não corresponde ao SHA-256: {self.key!r}")
-        return found
-
-
-def check_integrity(ref: MediaRef, body: bytes) -> None:
-    """Confere o conteúdo pelo SHA-256 do catálogo (o ETag do S3 não serve para isso)."""
-    digest = hashlib.sha256(body).hexdigest()
-    if digest != ref.sha256:
-        raise MediaIntegrityError(
-            f"{ref.key}: SHA-256 {digest[:12]}… diferente do esperado {ref.sha256[:12]}…"
-        )
 
 
 @dataclass(frozen=True)
@@ -122,7 +74,7 @@ class GuessWhoCatalog:
                     problems.append(f"nome ou alias {answer!r} em {other.id!r} e {op.id!r}")
             for image in op.images:
                 for ref in (image.obscured, image.original):
-                    problems.extend(ref.problems())
+                    problems.extend(ref.problems(IMAGE_PREFIX, IMAGE_EXTENSIONS))
                     if ref.sha256 in seen_files:
                         owner = seen_files[ref.sha256]
                         problems.append(f"arquivo repetido em {op.id!r}, já usado em {owner!r}")
@@ -194,113 +146,17 @@ def parse_catalog(data: object) -> GuessWhoCatalog:
     return GuessWhoCatalog(operators)
 
 
-# --- Sessão e participação ---------------------------------------------------------------------
+# --- Da escolha do sorteio para a rodada --------------------------------------------------------
 
 
-class SessionStatus(StrEnum):
-    SCHEDULED = "SCHEDULED"
-    ACTIVE = "ACTIVE"
-    COMPLETED = "COMPLETED"
-    CANCELLED = "CANCELLED"
-    FAILED_TO_START = "FAILED_TO_START"
-    """A publicação falhou em todas as tentativas: sem rodada nessa Guild nesse dia."""
+def snapshot(operator: GuessWhoOperator) -> AnswerSnapshot:
+    return AnswerSnapshot(operator.id, operator.name, operator.aliases)
 
 
-@dataclass(frozen=True)
-class AnswerSnapshot:
-    """Operador sorteado, congelado na criação da sessão."""
-
-    id: str
-    name: str
-    aliases: tuple[str, ...]
-
-    @property
-    def accepted_answers(self) -> frozenset[str]:
-        return frozenset(normalize_answer(n) for n in (self.name, *self.aliases))
+def round_media(image: OperatorImage) -> RoundMedia:
+    """A silhueta é publicada às 12h; a original, na revelação."""
+    return RoundMedia(published=image.obscured, revealed=image.original)
 
 
-@dataclass(frozen=True)
-class GuessWhoSession:
-    guild_id: str
-    round_date: date
-    answer: AnswerSnapshot
-    image: OperatorImage
-    """Snapshot das imagens. Na abertura, com o VersionId e o SHA-256 conferidos."""
-    closes_at: datetime
-    season_id: str
-    status: SessionStatus = SessionStatus.SCHEDULED
-
-    @classmethod
-    def draw(
-        cls,
-        guild_id: str,
-        round_date: date,
-        operator: GuessWhoOperator,
-        image: OperatorImage,
-        closes_at: datetime,
-        season_id: str,
-    ) -> "GuessWhoSession":
-        if image not in operator.images:
-            raise ValueError("A imagem não pertence ao operador sorteado.")
-        answer = AnswerSnapshot(operator.id, operator.name, operator.aliases)
-        return cls(guild_id, round_date, answer, image, closes_at, season_id)
-
-    def is_open(self, now: datetime) -> bool:
-        return self.status is SessionStatus.ACTIVE and now < self.closes_at
-
-    def activate(self) -> "GuessWhoSession":
-        """Só depois que a mensagem pública com a imagem foi publicada; antes, sem palpites."""
-        return self._move({SessionStatus.SCHEDULED}, SessionStatus.ACTIVE)
-
-    def complete(self) -> "GuessWhoSession":
-        return self._move({SessionStatus.ACTIVE}, SessionStatus.COMPLETED)
-
-    def cancel(self) -> "GuessWhoSession":
-        """Encerramento sem revelar. Pontos de quem já acertou são mantidos."""
-        return self._move({SessionStatus.SCHEDULED, SessionStatus.ACTIVE}, SessionStatus.CANCELLED)
-
-    def fail_to_start(self) -> "GuessWhoSession":
-        """Não sorteia outro operador nem abre outra rodada nesse dia (seção 6 do Mestre)."""
-        return self._move({SessionStatus.SCHEDULED}, SessionStatus.FAILED_TO_START)
-
-    def _move(self, allowed: set[SessionStatus], to: SessionStatus) -> "GuessWhoSession":
-        if self.status not in allowed:
-            raise InvalidTransitionError(f"Sessão {self.status} não pode ir para {to}.")
-        return replace(self, status=to)
-
-
-@dataclass(frozen=True)
-class GuessWhoParticipation:
-    """A única tentativa de um jogador numa rodada."""
-
-    user_id: str
-    guess_id: str
-    correct: bool
-    points: int
-
-
-def submit_guess(
-    session: GuessWhoSession,
-    user_id: str,
-    previous: GuessWhoParticipation | None,
-    guess: str,
-    catalog: GuessWhoCatalog,
-    now: datetime,
-) -> GuessWhoParticipation:
-    """Aplica a tentativa e devolve a participação a gravar. Não grava nada.
-
-    A gravação é condicional (só se ainda não existe), então duas tentativas simultâneas do
-    mesmo jogador resultam em uma só.
-    """
-    if not session.is_open(now):
-        raise RoundNotOpenError("A rodada do Guess Who não está aberta.")
-    if previous is not None:
-        raise AlreadyGuessedError("Você já usou sua tentativa de hoje.")
-
-    if normalize_answer(guess) in session.answer.accepted_answers:
-        return GuessWhoParticipation(user_id, session.answer.id, True, POINTS)
-    guessed = catalog.resolve(guess)
-    if guessed is None:
-        raise UnknownOperatorError(f"Operador desconhecido: {guess.strip()!r}.")
-    correct = guessed.id == session.answer.id
-    return GuessWhoParticipation(user_id, guessed.id, correct, POINTS if correct else 0)
+def media_options(operator: GuessWhoOperator) -> tuple[RoundMedia, ...]:
+    return tuple(round_media(image) for image in operator.images)

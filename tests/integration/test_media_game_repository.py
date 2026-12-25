@@ -1,21 +1,25 @@
-"""Repositório DynamoDB do Guess Who contra o moto (nunca a tabela real)."""
+"""Repositório DynamoDB dos jogos de mídia (com o Guess Who) contra o moto (nunca a tabela real)."""
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
-from priestess.adapters.dynamodb.guess_who_repository import DynamoGuessWhoRepository, session_pk
+from priestess.adapters.dynamodb.media_game_repository import (
+    DynamoMediaGameRepository,
+    session_pk,
+)
 from priestess.adapters.dynamodb.scores import score_pk
 from priestess.domain.arkdle import RoundNotOpenError
 from priestess.domain.errors import ConflictError, InfrastructureError
-from priestess.domain.guess_who import (
+from priestess.domain.guess_who import RULES, GuessWhoCatalog, round_media, snapshot
+from priestess.domain.media_game import (
     AlreadyGuessedError,
-    GuessWhoCatalog,
-    GuessWhoSession,
+    MediaSession,
+    RoundMedia,
     SessionStatus,
-    submit_guess,
 )
+from priestess.domain.media_game import submit_guess as submit
 from priestess.domain.selection import Selection, SelectionReason
 from tests.unit.test_guess_who import AMIYA, CHEN
 
@@ -33,17 +37,25 @@ NORMAL = Selection("chen", SelectionReason.NORMAL, None)
 
 @pytest.fixture
 def repo(dynamodb):
-    return DynamoGuessWhoRepository(dynamodb, TABLE)
+    return DynamoMediaGameRepository(dynamodb, TABLE, "GUESS_WHO", "Guess Who")
 
 
-def scheduled() -> GuessWhoSession:
-    s = GuessWhoSession.draw(GUILD, DAY, CHEN, CHEN.images[1], CLOSES, "season-1")
+def draw(operator, image) -> MediaSession:
+    return MediaSession(GUILD, DAY, snapshot(operator), round_media(image), CLOSES, "season-1")
+
+
+def submit_guess(session, user, previous, guess, catalog, now):
+    return submit(session, user, previous, guess, catalog, RULES, now)
+
+
+def scheduled() -> MediaSession:
+    s = draw(CHEN, CHEN.images[1])
     # Na abertura, o VersionId lido do S3 entra no snapshot antes de criar a sessão.
-    image = replace(s.image, obscured=replace(s.image.obscured, version_id="v-obscured"))
-    return replace(s, image=image)
+    published = replace(s.media.published, version_id="v-obscured")
+    return replace(s, media=replace(s.media, published=published))
 
 
-def open_round(repo) -> GuessWhoSession:
+def open_round(repo) -> MediaSession:
     s = scheduled()
     assert repo.create_session(s, NORMAL, OPENED)
     active = s.activate()
@@ -73,13 +85,13 @@ def test_sessao_ida_e_volta_preserva_o_snapshot_das_imagens(repo):
     repo.create_session(s, NORMAL, OPENED)
     loaded = repo.get_session(GUILD, DAY)
     assert loaded == s
-    assert loaded.image.obscured.version_id == "v-obscured"
-    assert loaded.image.original.version_id is None
+    assert loaded.media.published.version_id == "v-obscured"
+    assert loaded.media.revealed.version_id is None
 
 
 def test_criar_a_sessao_do_dia_e_idempotente(repo):
     assert repo.create_session(scheduled(), NORMAL, OPENED)
-    other = GuessWhoSession.draw(GUILD, DAY, AMIYA, AMIYA.images[0], CLOSES, "season-1")
+    other = draw(AMIYA, AMIYA.images[0])
     assert not repo.create_session(other, NORMAL, OPENED)
     assert repo.get_session(GUILD, DAY).answer.id == "chen"  # não sorteou de novo
 
@@ -95,7 +107,7 @@ def test_jogos_nao_compartilham_sessao_nem_historico_de_sorteio(repo, dynamodb):
     repo.create_session(scheduled(), NORMAL, OPENED)
     assert DynamoArkdleRepository(dynamodb, TABLE).get_session(GUILD, DAY) is None
     assert DynamoArkdleRepository(dynamodb, TABLE).last_used(GUILD) == {}
-    assert session_pk(GUILD, DAY) == f"SESSION#{GUILD}#GUESS_WHO#2026-12-24"
+    assert session_pk(GUILD, DAY, "GUESS_WHO") == f"SESSION#{GUILD}#GUESS_WHO#2026-12-24"
 
 
 def test_transicao_condicionada_ao_estado_lido(repo):
@@ -215,7 +227,7 @@ def test_lista_participantes_da_rodada(repo):
 
 
 def test_falha_do_dynamodb_vira_erro_de_infraestrutura(dynamodb):
-    broken = DynamoGuessWhoRepository(dynamodb, "tabela-que-nao-existe")
+    broken = DynamoMediaGameRepository(dynamodb, "tabela-que-nao-existe", "GUESS_WHO", "GW")
     with pytest.raises(InfrastructureError):
         broken.get_session(GUILD, DAY)
 
@@ -224,7 +236,7 @@ def test_encerramento_manual_registra_o_autor(repo, dynamodb):
     active = open_round(repo)
     repo.save_transition(active, active.cancel(), closed_by="333")
     item = dynamodb.get_item(
-        TableName=TABLE, Key={"PK": {"S": session_pk(GUILD, DAY)}, "SK": {"S": "META"}}
+        TableName=TABLE, Key={"PK": {"S": session_pk(GUILD, DAY, "GUESS_WHO")}, "SK": {"S": "META"}}
     )["Item"]
     assert item["closed_by"] == {"S": "333"} and item["status"] == {"S": "CANCELLED"}
     with pytest.raises(ConflictError):  # segundo encerramento
@@ -244,3 +256,57 @@ def test_cancelamento_de_rodada_nunca_publicada_nao_tem_aviso(repo):
     repo.create_session(s, NORMAL, OPENED)
     repo.save_transition(s, s.cancel())
     assert not repo.reveal_pending(GUILD, DAY)
+
+
+# --- Generalização: outros jogos e sessões antigas ------------------------------------------------
+
+
+def test_outro_jogo_de_midia_tem_chaves_e_placar_proprios(repo, dynamodb):
+    musiquiz = DynamoMediaGameRepository(dynamodb, TABLE, "MUSIQUIZ", "Musiquiz")
+    track = MediaSession(
+        GUILD, DAY, snapshot(CHEN), RoundMedia(CHEN.images[0].obscured), CLOSES, "s"
+    )
+    assert musiquiz.create_session(track, NORMAL, OPENED)
+    assert repo.get_session(GUILD, DAY) is None and repo.last_used(GUILD) == {}
+    loaded = musiquiz.get_session(GUILD, DAY)
+    assert loaded.media.revealed is None and loaded.answer == track.answer
+
+
+def test_detalhes_da_resposta_vao_e_voltam(dynamodb):
+    musiquiz = DynamoMediaGameRepository(dynamodb, TABLE, "MUSIQUIZ", "Musiquiz")
+    answer = replace(snapshot(CHEN), details=(("artist", "Monster Siren"), ("duration", "12")))
+    s = MediaSession(GUILD, DAY, answer, RoundMedia(CHEN.images[0].obscured), CLOSES, "s")
+    musiquiz.create_session(s, NORMAL, OPENED)
+    loaded = musiquiz.get_session(GUILD, DAY).answer
+    assert loaded.detail("artist") == "Monster Siren" and loaded.detail("duration") == "12"
+
+
+def test_sessao_gravada_no_formato_antigo_ainda_e_lida(repo, dynamodb):
+    """Sessões do Guess Who de até 25/12/2026 guardam `image.obscured/original`."""
+    from priestess.adapters.dynamodb.codec import iso, ser
+
+    image = CHEN.images[0]
+    old = {
+        "PK": session_pk(GUILD, DAY, "GUESS_WHO"),
+        "SK": "META",
+        "game": "GUESS_WHO",
+        "guild_id": GUILD,
+        "round_date": DAY.isoformat(),
+        "season_id": "season-1",
+        "status": "ACTIVE",
+        "closes_at": iso(CLOSES),
+        "answer": {"id": "chen", "name": "Ch'en", "aliases": ["Chen"]},
+        "image": {
+            "obscured": {
+                "key": image.obscured.key,
+                "sha256": image.obscured.sha256,
+                "version_id": "v1",
+            },
+            "original": {"key": image.original.key, "sha256": image.original.sha256},
+        },
+    }
+    dynamodb.put_item(TableName=TABLE, Item=ser(old))
+    loaded = repo.get_session(GUILD, DAY)
+    assert loaded.media.published.version_id == "v1"
+    assert loaded.media.revealed == image.original
+    assert loaded.status is SessionStatus.ACTIVE

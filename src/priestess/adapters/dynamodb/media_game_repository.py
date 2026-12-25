@@ -1,4 +1,7 @@
-"""Repositório DynamoDB do Guess Who: mesmas chaves e transações do Arkdle (seções 7.2 a 7.4).
+"""Repositório DynamoDB dos jogos de mídia: mesmas chaves e transações do Arkdle (7.2 a 7.4).
+
+Uma instância por jogo (`game` = GUESS_WHO, MUSIQUIZ): sessões, usos e placares levam o nome do
+jogo na chave, então os jogos não compartilham sessão nem histórico de sorteio.
 
 A diferença está na participação: uma tentativa só, gravada com `attribute_not_exists`. Duas
 requisições simultâneas do mesmo jogador disputam a mesma chave e só uma vence; a outra vira
@@ -24,23 +27,22 @@ from priestess.adapters.dynamodb.scores import ALL, read_scores, score_update
 from priestess.adapters.dynamodb.table import PK, SK
 from priestess.domain.arkdle import RoundNotOpenError
 from priestess.domain.errors import ConflictError, InfrastructureError
-from priestess.domain.guess_who import (
+from priestess.domain.media_game import (
     AlreadyGuessedError,
     AnswerSnapshot,
-    GuessWhoParticipation,
-    GuessWhoSession,
+    MediaParticipation,
     MediaRef,
-    OperatorImage,
+    MediaSession,
+    RoundMedia,
     SessionStatus,
 )
 from priestess.domain.selection import Selection
 
-GAME = "GUESS_WHO"
 MAX_SCORE_RETRIES = 3
 
 
-def session_pk(guild_id: str, round_date: date) -> str:
-    return f"SESSION#{guild_id}#{GAME}#{round_date.isoformat()}"
+def session_pk(guild_id: str, round_date: date, game: str) -> str:
+    return f"SESSION#{guild_id}#{game}#{round_date.isoformat()}"
 
 
 # --- Conversões --------------------------------------------------------------------------------
@@ -54,24 +56,36 @@ def _media_from_item(data: dict[str, Any]) -> MediaRef:
     return MediaRef(data["key"], data["sha256"], data.get("version_id"))
 
 
-def _session_from_item(item: dict[str, Any]) -> GuessWhoSession:
+def _round_media_from_item(item: dict[str, Any]) -> RoundMedia:
+    if "media" in item:
+        media = item["media"]
+        revealed = media.get("revealed")
+        return RoundMedia(
+            _media_from_item(media["published"]), _media_from_item(revealed) if revealed else None
+        )
+    # Sessões do Guess Who gravadas antes da generalização (até 25/12/2026).
+    image = item["image"]
+    return RoundMedia(_media_from_item(image["obscured"]), _media_from_item(image["original"]))
+
+
+def _session_from_item(item: dict[str, Any]) -> MediaSession:
     answer = item["answer"]
-    return GuessWhoSession(
+    details = tuple((k, v) for k, v in (answer.get("details") or {}).items())
+    return MediaSession(
         guild_id=item["guild_id"],
         round_date=date.fromisoformat(item["round_date"]),
-        answer=AnswerSnapshot(answer["id"], answer["name"], tuple(answer.get("aliases", []))),
-        image=OperatorImage(
-            _media_from_item(item["image"]["obscured"]),
-            _media_from_item(item["image"]["original"]),
+        answer=AnswerSnapshot(
+            answer["id"], answer["name"], tuple(answer.get("aliases", [])), details
         ),
+        media=_round_media_from_item(item),
         closes_at=parse_iso(item["closes_at"]),
         season_id=item["season_id"],
         status=SessionStatus(item["status"]),
     )
 
 
-def _participation_from_item(item: dict[str, Any]) -> GuessWhoParticipation:
-    return GuessWhoParticipation(
+def _participation_from_item(item: dict[str, Any]) -> MediaParticipation:
+    return MediaParticipation(
         user_id=item["user_id"],
         guess_id=item["guess_id"],
         correct=bool(item["correct"]),
@@ -82,30 +96,37 @@ def _participation_from_item(item: dict[str, Any]) -> GuessWhoParticipation:
 # --- Repositório -------------------------------------------------------------------------------
 
 
-class DynamoGuessWhoRepository:
-    def __init__(self, client: Any, table_name: str) -> None:
+class DynamoMediaGameRepository:
+    def __init__(self, client: Any, table_name: str, game: str, title: str) -> None:
         self._db = client
         self._table = table_name
+        self._game = game
+        self._title = title
+        """Nome do jogo nas mensagens de erro ("Guess Who")."""
+
+    def _pk(self, guild_id: str, round_date: date) -> str:
+        return session_pk(guild_id, round_date, self._game)
 
     def _meta_key(self, guild_id: str, round_date: date) -> dict[str, Any]:
-        return ser({PK: session_pk(guild_id, round_date), SK: "META"})
+        return ser({PK: self._pk(guild_id, round_date), SK: "META"})
 
     # Sessão ------------------------------------------------------------------------------------
 
-    def get_session(self, guild_id: str, round_date: date) -> GuessWhoSession | None:
-        with infra("guess_who.get_session"):
+    def get_session(self, guild_id: str, round_date: date) -> MediaSession | None:
+        with infra(f"{self._game.lower()}.get_session"):
             resp = self._db.get_item(
                 TableName=self._table, Key=self._meta_key(guild_id, round_date), ConsistentRead=True
             )
         item = resp.get("Item")
         return _session_from_item(des(item)) if item else None
 
-    def create_session(self, session: GuessWhoSession, selection: Selection, now: datetime) -> bool:
-        pk = session_pk(session.guild_id, session.round_date)
+    def create_session(self, session: MediaSession, selection: Selection, now: datetime) -> bool:
+        pk = self._pk(session.guild_id, session.round_date)
+        revealed = session.media.revealed
         meta = {
             PK: pk,
             SK: "META",
-            "game": GAME,
+            "game": self._game,
             "guild_id": session.guild_id,
             "round_date": session.round_date.isoformat(),
             "season_id": session.season_id,
@@ -115,10 +136,11 @@ class DynamoGuessWhoRepository:
                 "id": session.answer.id,
                 "name": session.answer.name,
                 "aliases": list(session.answer.aliases),
+                "details": dict(session.answer.details),
             },
-            "image": {
-                "obscured": _media_to_item(session.image.obscured),
-                "original": _media_to_item(session.image.original),
+            "media": {
+                "published": _media_to_item(session.media.published),
+                "revealed": _media_to_item(revealed) if revealed else None,
             },
             "start_failures": 0,
             "selection_reason": selection.reason.value,
@@ -129,9 +151,9 @@ class DynamoGuessWhoRepository:
         }
         pick = {
             PK: f"GUILD#{session.guild_id}",
-            SK: f"PICK#{GAME}#{session.answer.id}",
+            SK: f"PICK#{self._game}#{session.answer.id}",
             "item_id": session.answer.id,
-            "image_key": session.image.obscured.key,
+            "media_key": session.media.published.key,
             "last_used_at": iso(now),
             "session": pk,
         }
@@ -159,8 +181,8 @@ class DynamoGuessWhoRepository:
 
     def save_transition(
         self,
-        before: GuessWhoSession,
-        after: GuessWhoSession,
+        before: MediaSession,
+        after: MediaSession,
         public_message_id: str | None = None,
         closed_by: str | None = None,
     ) -> None:
@@ -189,7 +211,7 @@ class DynamoGuessWhoRepository:
             raise InfrastructureError(f"DynamoDB falhou em save_transition: {exc}") from exc
 
     def record_start_failure(self, guild_id: str, round_date: date, error: str) -> int:
-        with infra("guess_who.record_start_failure"):
+        with infra(f"{self._game.lower()}.record_start_failure"):
             resp = self._db.update_item(
                 TableName=self._table,
                 Key=self._meta_key(guild_id, round_date),
@@ -204,14 +226,16 @@ class DynamoGuessWhoRepository:
         items = query_all(
             self._db,
             self._table,
-            "guess_who.last_used",
+            f"{self._game.lower()}.last_used",
             KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
-            ExpressionAttributeValues=ser({":pk": f"GUILD#{guild_id}", ":prefix": f"PICK#{GAME}#"}),
+            ExpressionAttributeValues=ser(
+                {":pk": f"GUILD#{guild_id}", ":prefix": f"PICK#{self._game}#"}
+            ),
         )
         return {i["item_id"]: parse_iso(i["last_used_at"]) for i in items}
 
     def reveal_pending(self, guild_id: str, round_date: date) -> bool:
-        with infra("guess_who.reveal_pending"):
+        with infra(f"{self._game.lower()}.reveal_pending"):
             resp = self._db.get_item(
                 TableName=self._table,
                 Key=self._meta_key(guild_id, round_date),
@@ -229,7 +253,7 @@ class DynamoGuessWhoRepository:
         return status == SessionStatus.COMPLETED.value or published_and_cancelled
 
     def mark_revealed(self, guild_id: str, round_date: date, message_id: str) -> None:
-        with infra("guess_who.mark_revealed"):
+        with infra(f"{self._game.lower()}.mark_revealed"):
             self._db.update_item(
                 TableName=self._table,
                 Key=self._meta_key(guild_id, round_date),
@@ -241,24 +265,24 @@ class DynamoGuessWhoRepository:
 
     def get_participation(
         self, guild_id: str, round_date: date, user_id: str
-    ) -> GuessWhoParticipation | None:
-        with infra("guess_who.get_participation"):
+    ) -> MediaParticipation | None:
+        with infra(f"{self._game.lower()}.get_participation"):
             resp = self._db.get_item(
                 TableName=self._table,
-                Key=ser({PK: session_pk(guild_id, round_date), SK: f"PLAYER#{user_id}"}),
+                Key=ser({PK: self._pk(guild_id, round_date), SK: f"PLAYER#{user_id}"}),
                 ConsistentRead=True,
             )
         item = resp.get("Item")
         return _participation_from_item(des(item)) if item else None
 
-    def list_participations(self, guild_id: str, round_date: date) -> list[GuessWhoParticipation]:
+    def list_participations(self, guild_id: str, round_date: date) -> list[MediaParticipation]:
         items = query_all(
             self._db,
             self._table,
-            "guess_who.list_participations",
+            f"{self._game.lower()}.list_participations",
             KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
             ExpressionAttributeValues=ser(
-                {":pk": session_pk(guild_id, round_date), ":prefix": "PLAYER#"}
+                {":pk": self._pk(guild_id, round_date), ":prefix": "PLAYER#"}
             ),
             ConsistentRead=True,
         )
@@ -266,8 +290,8 @@ class DynamoGuessWhoRepository:
 
     def save_guess(
         self,
-        session: GuessWhoSession,
-        participation: GuessWhoParticipation,
+        session: MediaSession,
+        participation: MediaParticipation,
         display_name: str,
         now: datetime,
     ) -> None:
@@ -279,7 +303,12 @@ class DynamoGuessWhoRepository:
         p = participation
         for _ in range(MAX_SCORE_RETRIES):
             scores = read_scores(
-                self._db, self._table, session.guild_id, session.season_id, p.user_id, (GAME, ALL)
+                self._db,
+                self._table,
+                session.guild_id,
+                session.season_id,
+                p.user_id,
+                (self._game, ALL),
             )
             items = [
                 self._meta_check(session, now),
@@ -297,7 +326,7 @@ class DynamoGuessWhoRepository:
                         first=True,
                         points=p.points,
                     )
-                    for scope in (GAME, ALL)
+                    for scope in (self._game, ALL)
                 ),
             ]
             try:
@@ -308,7 +337,7 @@ class DynamoGuessWhoRepository:
                 if not codes:
                     raise InfrastructureError(f"DynamoDB falhou em save_guess: {exc}") from exc
                 if codes[0] == "ConditionalCheckFailed":
-                    raise RoundNotOpenError("A rodada do Guess Who não está aberta.") from exc
+                    raise RoundNotOpenError(f"A rodada do {self._title} não está aberta.") from exc
                 if codes[1] == "ConditionalCheckFailed":
                     raise AlreadyGuessedError("Você já usou sua tentativa de hoje.") from exc
                 if "ConditionalCheckFailed" in codes[2:]:
@@ -318,7 +347,7 @@ class DynamoGuessWhoRepository:
                 raise InfrastructureError(f"DynamoDB falhou em save_guess: {exc}") from exc
         raise ConflictError("O placar mudou repetidamente durante a gravação.")
 
-    def _meta_check(self, session: GuessWhoSession, now: datetime) -> dict[str, Any]:
+    def _meta_check(self, session: MediaSession, now: datetime) -> dict[str, Any]:
         return {
             "ConditionCheck": {
                 "TableName": self._table,
@@ -332,10 +361,10 @@ class DynamoGuessWhoRepository:
         }
 
     def _player_put(
-        self, session: GuessWhoSession, p: GuessWhoParticipation, now: datetime
+        self, session: MediaSession, p: MediaParticipation, now: datetime
     ) -> dict[str, Any]:
         item = {
-            PK: session_pk(session.guild_id, session.round_date),
+            PK: self._pk(session.guild_id, session.round_date),
             SK: f"PLAYER#{p.user_id}",
             "user_id": p.user_id,
             "guess_id": p.guess_id,
