@@ -6,13 +6,13 @@ agendada. Aqui só se confere o que dá para ver sem baixar (nome e tamanho do a
 
 from typing import Any
 
-from priestess.application.catalog_admin import ARKDLE, GUESS_WHO, MAX_CATALOG_BYTES
+from priestess.application.catalog_admin import ARKDLE, GUESS_WHO, MAX_CATALOG_BYTES, MUSIQUIZ
 from priestess.domain.arkdle import InvalidCatalogError
 from priestess.handlers import texts
 from priestess.handlers.interaction import Interaction, deferred_private, private_message
 from priestess.handlers.services import Services
 
-GAMES = (("Arkdle", ARKDLE), ("Guess Who", GUESS_WHO))
+GAMES = (("Arkdle", ARKDLE), ("Guess Who", GUESS_WHO), ("Musiquiz", MUSIQUIZ))
 
 
 def upload(interaction: Interaction, services: Services) -> dict[str, Any]:

@@ -6,6 +6,7 @@ from typing import Protocol
 
 from priestess.domain.arkdle import OperatorCatalog
 from priestess.domain.guess_who import GuessWhoCatalog
+from priestess.domain.musiquiz import MusiquizCatalog
 
 
 class ArkdleCatalogProvider(Protocol):
@@ -18,6 +19,10 @@ class GuessWhoCatalogProvider(Protocol):
     def get(self) -> GuessWhoCatalog:
         """Último catálogo válido. InfrastructureError se não houver nenhum utilizável."""
         ...
+
+
+class MusiquizCatalogProvider(Protocol):
+    def get(self) -> MusiquizCatalog: ...
 
 
 class MediaStore(Protocol):

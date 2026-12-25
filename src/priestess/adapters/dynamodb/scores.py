@@ -12,7 +12,7 @@ from priestess.adapters.dynamodb.codec import des, infra, iso, ser
 from priestess.adapters.dynamodb.table import GSI1PK, GSI1SK, PK, SK
 
 ALL = "ALL"
-GAME_SCOPES = ("ARKDLE", "GUESS_WHO")
+GAME_SCOPES = ("ARKDLE", "GUESS_WHO", "MUSIQUIZ")
 SCOPES = (*GAME_SCOPES, ALL)
 _MAX_SCORE = 9_999_999_999
 

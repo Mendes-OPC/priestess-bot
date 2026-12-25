@@ -127,15 +127,30 @@ def test_media_store_aponta_so_as_chaves_que_faltam(s3):
 
     for i in range(3):
         s3.put_object(Bucket=BUCKET, Key=f"guess-who/{i}.png", Body=b"x")
-    s3.put_object(Bucket=BUCKET, Key="catalogs/fora-do-prefixo.png", Body=b"x")
+    s3.put_object(Bucket=BUCKET, Key="musiquiz/0.mp3", Body=b"x")
     store = S3MediaStore(s3, BUCKET)
-    wanted = {
-        "guess-who/0.png",
-        "guess-who/2.png",
-        "guess-who/9.png",
-        "catalogs/fora-do-prefixo.png",
+    wanted = {"guess-who/0.png", "guess-who/2.png", "guess-who/9.png", "musiquiz/0.mp3"}
+    assert store.missing(wanted) == {"guess-who/9.png"}
+    assert store.missing({"musiquiz/1.ogg"}) == {"musiquiz/1.ogg"}
+
+
+def test_catalogo_do_musiquiz_e_lido_da_sua_chave(s3):
+    import hashlib
+
+    from priestess.adapters.s3.catalog import MUSIQUIZ_KEY, S3MusiquizCatalog
+
+    digest = hashlib.sha256(b"alive").hexdigest()
+    track = {
+        "id": "alive",
+        "title": "Alive",
+        "artist": "Monster Siren Records",
+        "duration_seconds": 12,
+        "clip": {"key": f"musiquiz/{digest}.mp3", "sha256": digest},
     }
-    assert store.missing(wanted) == {"guess-who/9.png", "catalogs/fora-do-prefixo.png"}
+    body = json.dumps({"version": 1, "tracks": [track]})
+    s3.put_object(Bucket=BUCKET, Key=MUSIQUIZ_KEY, Body=body)
+    catalog = S3MusiquizCatalog(s3, BUCKET, Clock()).get()
+    assert catalog.get("alive").artist == "Monster Siren Records"
 
 
 def test_catalogo_do_guess_who_e_lido_com_o_mesmo_cache(s3):

@@ -16,7 +16,7 @@ from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
 from priestess.adapters.dynamodb.media_game_repository import DynamoMediaGameRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
-from priestess.adapters.s3.catalog import S3ArkdleCatalog, S3GuessWhoCatalog
+from priestess.adapters.s3.catalog import S3ArkdleCatalog, S3GuessWhoCatalog, S3MusiquizCatalog
 from priestess.adapters.s3.catalog_store import S3CatalogStore
 from priestess.adapters.s3.media_store import S3MediaStore
 from priestess.adapters.system_clock import SystemClock
@@ -27,6 +27,7 @@ from priestess.application.catalog_admin import (
     CatalogStatusQuery,
     arkdle_catalog,
     guess_who_catalog,
+    musiquiz_catalog,
 )
 from priestess.application.guess_who import GUESS_WHO
 from priestess.application.installs import GuildInstallService
@@ -62,6 +63,7 @@ def build_interaction_app() -> InteractionApp:
             [
                 arkdle_catalog(catalog),
                 guess_who_catalog(guess_who_catalog_s3),
+                musiquiz_catalog(S3MusiquizCatalog(s3, os.environ["CATALOG_BUCKET"], clock)),
             ],
             S3CatalogStore(s3, os.environ["CATALOG_BUCKET"]),
         ),
@@ -116,7 +118,11 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     )
     creator = SeasonCreator(seasons, season_end, clock)
     ending = SeasonEndService(seasons, guilds, rounds, ranking, setup, owner, clock, SeasonTexts())
-    games = [arkdle_catalog(catalog), guess_who_catalog(guess_who_s3)]
+    games = [
+        arkdle_catalog(catalog),
+        guess_who_catalog(guess_who_s3),
+        musiquiz_catalog(S3MusiquizCatalog(s3, bucket, clock)),
+    ]
     publisher = CatalogPublisher(discord, S3CatalogStore(s3, bucket), games, media)
     return ScheduledApp(
         rounds,

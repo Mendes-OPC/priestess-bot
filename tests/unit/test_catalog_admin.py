@@ -166,10 +166,43 @@ def test_guess_who_recusa_se_falta_imagem_no_bucket():
     from priestess.domain.guess_who import parse_catalog as gw_parse
 
     falta = sorted(gw_parse(gw_doc()).media_keys())[0]
-    with pytest.raises(InvalidCatalogError, match="1 imagens citadas não estão no bucket"):
+    with pytest.raises(InvalidCatalogError, match=r"não estão no bucket \(1\).*sync_guess_who"):
         publish_gw(gw_doc(), Media(missing=[falta]))
 
 
 def test_jogo_desconhecido_e_recusado():
     with pytest.raises(InvalidCatalogError, match="Jogo sem catálogo"):
         CatalogPublisher(Fetcher(b"{}"), Store(), []).publish("musiquiz", "u")
+
+
+def test_musiquiz_recusa_se_falta_trecho_no_bucket():
+    from priestess.application.catalog_admin import musiquiz_catalog
+    from priestess.domain.musiquiz import parse_catalog as mq_parse
+    from tests.unit.test_musiquiz import clip
+
+    def entry(i):
+        ref = clip(f"t{i}")
+        return {
+            "id": f"t{i}",
+            "title": f"Faixa {i}",
+            "artist": "Monster Siren Records",
+            "duration_seconds": 10,
+            "clip": {"key": ref.key, "sha256": ref.sha256},
+        }
+
+    body = {"version": 1, "tracks": [entry(i) for i in range(8)]}
+    provider = Provider()
+    provider.get = lambda: mq_parse(body)
+    falta = clip("t3").key
+    publisher = CatalogPublisher(
+        Fetcher(json.dumps(body).encode()),
+        Store(),
+        [musiquiz_catalog(provider)],
+        Media(missing=[falta]),
+    )
+    with pytest.raises(InvalidCatalogError, match=r"\(1\).*sync_musiquiz"):
+        publisher.publish("musiquiz", "u")
+    ok = CatalogPublisher(
+        Fetcher(json.dumps(body).encode()), Store(), [musiquiz_catalog(provider)], Media()
+    ).publish("musiquiz", "u")
+    assert ok.label == "Musiquiz" and ok.available == 8

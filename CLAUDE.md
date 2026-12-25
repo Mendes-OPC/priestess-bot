@@ -160,6 +160,11 @@ Decisões (confirmadas em 25/12):
     (aceita `guess_who_announce`). Falta deploy.
 22. (28/12) Domínio e catálogo do Musiquiz: título, artista principal, aliases (ambiguidade
     rejeitada, título incluído), duração; 15 pontos; escopo `MUSIQUIZ` no ranking.
+    **Feito** em 25/12: `domain/musiquiz.py` (faixas ativas sem resposta ambígua, título repetido só
+    com uma ativa, duração inteira de 1 a 60 s, `musiquiz/<sha256>.mp3|ogg`); catálogo em
+    `catalogs/musiquiz/tracks.json` (não `musiquiz/catalogs/`, da Q312: segue o padrão dos outros
+    jogos e o IAM `catalogs/*`), `/catalogo enviar jogo:Musiquiz`, `/ranking escopo:musiquiz`;
+    a agendada lê `musiquiz/*`. Falta deploy.
 23. (30/12) Acervo: `tools/sync_musiquiz.py` (formato real pelo conteúdo, duração, tamanho, chave
     por SHA-256, catálogo); `s3:PutObject` em `musiquiz/*` para o grupo `Operators`.
 24. (01/01) Rodada, `/musiquiz palpite`, revelação com título, artista, duração e vencedores,

@@ -1,11 +1,10 @@
-"""Conferência das mídias no bucket antes de publicar um catálogo que as referencia."""
+"""Mídias dos jogos no bucket: conferência antes de publicar um catálogo e leitura na rodada."""
 
 from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
 from priestess.domain.errors import InfrastructureError
-from priestess.domain.guess_who import IMAGE_PREFIX
 from priestess.ports.catalog import StoredMedia
 
 MAX_MEDIA_BYTES = 9 * 1024 * 1024
@@ -13,23 +12,22 @@ MAX_MEDIA_BYTES = 9 * 1024 * 1024
 
 
 class S3MediaStore:
-    def __init__(self, client: Any, bucket: str, prefix: str = IMAGE_PREFIX) -> None:
+    def __init__(self, client: Any, bucket: str) -> None:
         self._s3 = client
         self._bucket = bucket
-        self._prefix = prefix
 
     def missing(self, keys: set[str]) -> set[str]:
-        """Uma listagem paginada do prefixo (cerca de 2 mil objetos) custa menos que um HEAD
-        por chave."""
+        """Lista os prefixos das chaves (`guess-who/`, `musiquiz/`): uma listagem paginada
+        (cerca de 2 mil objetos) custa menos que um HEAD por chave."""
         existing: set[str] = set()
+        prefixes = {key.split("/", 1)[0] + "/" for key in keys}
         try:
-            pages = self._s3.get_paginator("list_objects_v2").paginate(
-                Bucket=self._bucket, Prefix=self._prefix
-            )
-            for page in pages:
-                existing.update(obj["Key"] for obj in page.get("Contents", []))
+            paginator = self._s3.get_paginator("list_objects_v2")
+            for prefix in sorted(prefixes):
+                for page in paginator.paginate(Bucket=self._bucket, Prefix=prefix):
+                    existing.update(obj["Key"] for obj in page.get("Contents", []))
         except (ClientError, BotoCoreError) as exc:
-            raise InfrastructureError(f"S3 falhou ao listar as imagens: {exc}") from exc
+            raise InfrastructureError(f"S3 falhou ao listar as mídias: {exc}") from exc
         return keys - existing
 
     def read(self, key: str, version_id: str | None = None) -> StoredMedia:

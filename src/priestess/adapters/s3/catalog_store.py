@@ -4,11 +4,11 @@ from typing import Any
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from priestess.adapters.s3.catalog import ARKDLE_KEY, GUESS_WHO_KEY
+from priestess.adapters.s3.catalog import ARKDLE_KEY, GUESS_WHO_KEY, MUSIQUIZ_KEY
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.catalog import StoredCatalog
 
-KEYS = {"arkdle": ARKDLE_KEY, "guess_who": GUESS_WHO_KEY}
+KEYS = {"arkdle": ARKDLE_KEY, "guess_who": GUESS_WHO_KEY, "musiquiz": MUSIQUIZ_KEY}
 
 
 class S3CatalogStore:

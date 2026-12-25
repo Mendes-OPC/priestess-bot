@@ -154,8 +154,9 @@ class PriestessStack(Stack):
         )
         scheduled_fn.add_to_role_policy(table_access)
         bucket.grant_read(scheduled_fn, "catalogs/*")
-        # Guess Who: conferir as imagens citadas no catálogo e, na abertura, ler a imagem sorteada.
+        # Jogos de mídia: conferir os arquivos citados no catálogo e, na abertura, ler o sorteado.
         bucket.grant_read(scheduled_fn, "guess-who/*")
+        bucket.grant_read(scheduled_fn, "musiquiz/*")
         # /catalogo enviar grava uma versão nova; o bucket versionado guarda as anteriores.
         # Só PutObject (grant_put também daria tags, retenção e legal hold).
         scheduled_fn.add_to_role_policy(

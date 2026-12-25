@@ -97,7 +97,12 @@ COMMANDS: tuple[Command, ...] = (
                 "escopo",
                 "Qual ranking mostrar",
                 required=False,
-                choices=(("Geral", "geral"), ("Arkdle", "arkdle"), ("Guess Who", "guess-who")),
+                choices=(
+                    ("Geral", "geral"),
+                    ("Arkdle", "arkdle"),
+                    ("Guess Who", "guess-who"),
+                    ("Musiquiz", "musiquiz"),
+                ),
             ),
         ),
     ),

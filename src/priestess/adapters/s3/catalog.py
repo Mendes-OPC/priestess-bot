@@ -16,13 +16,14 @@ from typing import Any, Generic, TypeVar
 
 from botocore.exceptions import BotoCoreError, ClientError
 
-from priestess.domain import guess_who
+from priestess.domain import guess_who, musiquiz
 from priestess.domain.arkdle import InvalidCatalogError, OperatorCatalog, parse_catalog
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.clock import Clock
 
 ARKDLE_KEY = "catalogs/arkdle/operators.json"
 GUESS_WHO_KEY = "catalogs/guess-who/operators.json"
+MUSIQUIZ_KEY = "catalogs/musiquiz/tracks.json"
 CHECK_EVERY = timedelta(minutes=5)
 STALE_LIMIT = timedelta(hours=24)
 
@@ -99,3 +100,8 @@ class S3ArkdleCatalog(S3Catalog[OperatorCatalog]):
 class S3GuessWhoCatalog(S3Catalog[guess_who.GuessWhoCatalog]):
     def __init__(self, client: Any, bucket: str, clock: Clock, key: str = GUESS_WHO_KEY) -> None:
         super().__init__(client, bucket, clock, key, guess_who.parse_catalog, "Guess Who")
+
+
+class S3MusiquizCatalog(S3Catalog[musiquiz.MusiquizCatalog]):
+    def __init__(self, client: Any, bucket: str, clock: Clock, key: str = MUSIQUIZ_KEY) -> None:
+        super().__init__(client, bucket, clock, key, musiquiz.parse_catalog, "Musiquiz")

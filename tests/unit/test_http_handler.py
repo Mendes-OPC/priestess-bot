@@ -430,6 +430,7 @@ def test_opcao_de_arquivo_e_registrada_como_anexo():
             "choices": [
                 {"name": "Arkdle", "value": "arkdle"},
                 {"name": "Guess Who", "value": "guess_who"},
+                {"name": "Musiquiz", "value": "musiquiz"},
             ],
         },
         {
@@ -537,12 +538,16 @@ def test_guess_who_sem_imagem_publicada_nao_tem_rodada(status):
     assert content == "Não há rodada do Guess Who hoje neste servidor."
 
 
-def test_ranking_tem_escopo_do_guess_who():
+def test_ranking_tem_escopo_de_cada_jogo():
+    from priestess.adapters.dynamodb.scores import GAME_SCOPES
     from priestess.handlers.ranking import SCOPES
+    from priestess.handlers.texts import SCOPE_LABELS
 
     cmds = {c["name"]: c for c in registration_payload()}
     choices = [c["value"] for c in cmds["ranking"]["options"][0]["choices"]]
-    assert "guess-who" in choices and SCOPES["guess-who"] == "GUESS_WHO"
+    assert choices == ["geral", "arkdle", "guess-who", "musiquiz"]
+    assert [SCOPES[c] for c in choices[1:]] == list(GAME_SCOPES)
+    assert SCOPE_LABELS["MUSIQUIZ"] == "Musiquiz"
 
 
 MANAGE_GUILD = str(1 << 5)

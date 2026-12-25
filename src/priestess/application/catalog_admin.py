@@ -5,8 +5,9 @@ o catálogo atual continua valendo. Gravar cria uma versão nova no bucket versi
 funções passam a usá-la na próxima verificação do cache. Rodadas em andamento não mudam,
 porque guardam o snapshot do operador (ADR-005).
 
-Cada jogo entra como um `GameCatalog` (como ler, como validar, onde está o atual). No Guess
-Who, o catálogo só é aceito se todas as imagens que ele cita já estiverem no bucket.
+Cada jogo entra como um `GameCatalog` (como ler, como validar, onde está o atual). Nos jogos de
+mídia (Guess Who e Musiquiz), o catálogo só é aceito se todos os arquivos que ele cita já
+estiverem no bucket.
 """
 
 import json
@@ -16,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from priestess.domain import arkdle, guess_who
+from priestess.domain import arkdle, guess_who, musiquiz
 from priestess.domain.arkdle import InvalidCatalogError
 from priestess.domain.errors import InfrastructureError
 from priestess.ports.catalog import (
@@ -24,11 +25,13 @@ from priestess.ports.catalog import (
     CatalogStore,
     GuessWhoCatalogProvider,
     MediaStore,
+    MusiquizCatalogProvider,
 )
 from priestess.ports.discord import AttachmentFetcher
 
 ARKDLE = "arkdle"
 GUESS_WHO = "guess_who"
+MUSIQUIZ = "musiquiz"
 MAX_CATALOG_BYTES = 1024 * 1024
 """O catálogo do Arkdle tem cerca de 100 KB e o do Guess Who cerca de 400 KB; 1 MB deixa folga."""
 
@@ -56,6 +59,8 @@ class GameCatalog:
     check: Callable[[Catalog], None]
     media_keys: Callable[[Catalog], set[str]] | None = None
     """Chaves de mídia que o catálogo cita e que precisam existir no bucket."""
+    upload_tool: str = ""
+    """Ferramenta que envia essas mídias, para a mensagem de recusa."""
 
 
 def arkdle_catalog(provider: ArkdleCatalogProvider) -> GameCatalog:
@@ -70,6 +75,19 @@ def guess_who_catalog(provider: GuessWhoCatalogProvider) -> GameCatalog:
         guess_who.parse_catalog,
         guess_who.check_publishable,
         media_keys=lambda c: c.media_keys(),
+        upload_tool="tools/sync_guess_who.py",
+    )
+
+
+def musiquiz_catalog(provider: MusiquizCatalogProvider) -> GameCatalog:
+    return GameCatalog(
+        MUSIQUIZ,
+        "Musiquiz",
+        provider,
+        musiquiz.parse_catalog,
+        musiquiz.check_publishable,
+        media_keys=lambda c: c.media_keys(),
+        upload_tool="tools/sync_musiquiz.py",
     )
 
 
@@ -146,7 +164,7 @@ class CatalogPublisher:
         catalog = spec.parse(data)
         spec.check(catalog)
         if spec.media_keys is not None:
-            self._check_media(spec.media_keys(catalog))
+            self._check_media(spec, spec.media_keys(catalog))
 
         previous = self._current(spec)
         version_id = self._store.put(spec.game, body)
@@ -162,7 +180,7 @@ class CatalogPublisher:
             compared=previous is not None,
         )
 
-    def _check_media(self, keys: set[str]) -> None:
+    def _check_media(self, spec: GameCatalog, keys: set[str]) -> None:
         if self._media is None:
             raise InfrastructureError("Sem acesso às mídias para conferir o catálogo.")
         missing = sorted(self._media.missing(keys))
@@ -170,8 +188,8 @@ class CatalogPublisher:
             shown = ", ".join(missing[:5])
             more = f" e mais {len(missing) - 5}" if len(missing) > 5 else ""
             raise InvalidCatalogError(
-                f"{len(missing)} imagens citadas não estão no bucket: {shown}{more}. "
-                "Envie as imagens com tools/sync_guess_who.py antes do catálogo."
+                f"Arquivos citados que não estão no bucket ({len(missing)}): {shown}{more}. "
+                f"Envie os arquivos com {spec.upload_tool} antes do catálogo."
             )
 
     def _current(self, spec: GameCatalog) -> Catalog | None:

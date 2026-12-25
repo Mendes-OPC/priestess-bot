@@ -23,7 +23,12 @@ HINT_LABELS = {
     "infection_status": "Status de infecção",
 }
 
-SCOPE_LABELS = {"ALL": "Geral", "ARKDLE": "Arkdle", "GUESS_WHO": "Guess Who"}
+SCOPE_LABELS = {
+    "ALL": "Geral",
+    "ARKDLE": "Arkdle",
+    "GUESS_WHO": "Guess Who",
+    "MUSIQUIZ": "Musiquiz",
+}
 RANKING_BUTTON = "rank"
 
 
