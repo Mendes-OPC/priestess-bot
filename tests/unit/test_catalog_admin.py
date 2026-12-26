@@ -206,3 +206,20 @@ def test_musiquiz_recusa_se_falta_trecho_no_bucket():
         Fetcher(json.dumps(body).encode()), Store(), [musiquiz_catalog(provider)], Media()
     ).publish("musiquiz", "u")
     assert ok.label == "Musiquiz" and ok.available == 8
+
+
+def test_primeira_publicacao_de_um_jogo_sem_catalogo_anterior():
+    """Regressão: "ainda não publicado" é um erro de domínio e recusava o primeiro envio."""
+    from priestess.domain.errors import CatalogNotPublishedError
+
+    provider = Provider()
+
+    def never_published():
+        raise CatalogNotPublishedError("O catálogo do Arkdle ainda não foi publicado.")
+
+    provider.get = never_published
+    body = json.dumps(doc(*BASE)).encode()
+    result = CatalogPublisher(Fetcher(body), Store(), [arkdle_catalog(provider)]).publish(
+        "arkdle", "u"
+    )
+    assert result.compared is False and result.total == len(BASE)

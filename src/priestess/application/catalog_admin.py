@@ -19,7 +19,7 @@ from typing import Protocol
 
 from priestess.domain import arkdle, guess_who, musiquiz
 from priestess.domain.arkdle import InvalidCatalogError
-from priestess.domain.errors import InfrastructureError
+from priestess.domain.errors import CatalogNotPublishedError, InfrastructureError
 from priestess.ports.catalog import (
     ArkdleCatalogProvider,
     CatalogStore,
@@ -193,8 +193,11 @@ class CatalogPublisher:
             )
 
     def _current(self, spec: GameCatalog) -> Catalog | None:
+        """Catálogo em vigor, só para comparar; nunca impede a publicação."""
         try:
             return spec.provider.get()
+        except CatalogNotPublishedError:
+            return None  # primeira publicação: não há com o que comparar
         except InfrastructureError:
             logger.warning("Catálogo atual do %s indisponível: segue sem comparação", spec.label)
             return None
