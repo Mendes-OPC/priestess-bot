@@ -1,0 +1,965 @@
+{
+  "version": 1,
+  "tracks": [
+    {
+      "id": "a-cold-call",
+      "title": "A Cold Call",
+      "artist": "Airton Santos Araujo",
+      "aliases": [],
+      "duration_seconds": 24,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/6e15ab069b240a87999ede6866c2529d2c1e2d04840ab3deac66c052d59b7a34.mp3",
+        "sha256": "6e15ab069b240a87999ede6866c2529d2c1e2d04840ab3deac66c052d59b7a34"
+      }
+    },
+    {
+      "id": "across-the-wind",
+      "title": "Across the Wind",
+      "artist": "Gracie Van Brunt",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/1900f36d55da0e988afbf44b3d6f819a40dfb8a164f188d2c9c1577700daee60.mp3",
+        "sha256": "1900f36d55da0e988afbf44b3d6f819a40dfb8a164f188d2c9c1577700daee60"
+      }
+    },
+    {
+      "id": "alive",
+      "title": "ALIVE",
+      "artist": "Cristina Vee",
+      "aliases": [],
+      "duration_seconds": 38,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/01e3e2fe36e17c234fc0f023a6aa3df8cbe0804f1dc8488f38cc3731d0d1be09.mp3",
+        "sha256": "01e3e2fe36e17c234fc0f023a6aa3df8cbe0804f1dc8488f38cc3731d0d1be09"
+      }
+    },
+    {
+      "id": "all-hail-savior",
+      "title": "All Hail Savior!",
+      "artist": "Adrienne Cowan",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/8c36859db9b89d420962b35799eb672477bf31080c988b97d7f370873e7be67d.mp3",
+        "sha256": "8c36859db9b89d420962b35799eb672477bf31080c988b97d7f370873e7be67d"
+      }
+    },
+    {
+      "id": "ambiguous-morality",
+      "title": "Ambiguous Morality",
+      "artist": "Anna Carmela",
+      "aliases": [],
+      "duration_seconds": 33,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/020edaf8f17389411957b620387718d5cc7ebca976a080fb48334b9ccd6e6da1.mp3",
+        "sha256": "020edaf8f17389411957b620387718d5cc7ebca976a080fb48334b9ccd6e6da1"
+      }
+    },
+    {
+      "id": "arsonist",
+      "title": "Arsonist",
+      "artist": "Substantial & X.ARI",
+      "aliases": [],
+      "duration_seconds": 37,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/81f1b0f0676e5b0d05d8b8e06b7cf859f296560e5dbe0ab1e3f76305d36f8e1c.mp3",
+        "sha256": "81f1b0f0676e5b0d05d8b8e06b7cf859f296560e5dbe0ab1e3f76305d36f8e1c"
+      }
+    },
+    {
+      "id": "awaken",
+      "title": "Awaken",
+      "artist": "Holly Sedillos",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/f47b329414550cc4214103bf1168ee383edbc5b4277ef179a23c2eff3195aa57.mp3",
+        "sha256": "f47b329414550cc4214103bf1168ee383edbc5b4277ef179a23c2eff3195aa57"
+      }
+    },
+    {
+      "id": "battleplan-arclight",
+      "title": "Battleplan Arclight",
+      "artist": "Alaina Cross",
+      "aliases": [],
+      "duration_seconds": 37,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/dfa88215b873c4decb804498eae551d9872b8e7c66b09e2dd8fce0b53e5e1cd5.mp3",
+        "sha256": "dfa88215b873c4decb804498eae551d9872b8e7c66b09e2dd8fce0b53e5e1cd5"
+      }
+    },
+    {
+      "id": "battleplan-extinguished-sins",
+      "title": "Battleplan Extinguished Sins",
+      "artist": "Martin Gonzalez & Elizabeth Hull",
+      "aliases": [],
+      "duration_seconds": 25,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/ac5c54bf5ca63a76eea9cea43c8245080d200d105e1f593e1ae666adefc7cb9c.mp3",
+        "sha256": "ac5c54bf5ca63a76eea9cea43c8245080d200d105e1f593e1ae666adefc7cb9c"
+      }
+    },
+    {
+      "id": "battleplan-pyrolysis",
+      "title": "Battleplan Pyrolysis",
+      "artist": "Thai McGrath",
+      "aliases": [],
+      "duration_seconds": 29,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/558efd389e2d5c31196858cf7392fcbe3929280f2a3f85c82884075d28a0f097.mp3",
+        "sha256": "558efd389e2d5c31196858cf7392fcbe3929280f2a3f85c82884075d28a0f097"
+      }
+    },
+    {
+      "id": "battleplan-underdawn",
+      "title": "Battleplan Underdawn",
+      "artist": "Moana Avveneti",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/756c3ec098ad96016ecadf67568b38047e68157dcf1874d5f28dfa802209a645.mp3",
+        "sha256": "756c3ec098ad96016ecadf67568b38047e68157dcf1874d5f28dfa802209a645"
+      }
+    },
+    {
+      "id": "before-after",
+      "title": "Before & After",
+      "artist": "Larry Herron & P. Kruise",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/8cd87459a0c1b7ad8e39538014dc6e6bd5d5a305feed7e7c5295beea8bc67dc0.mp3",
+        "sha256": "8cd87459a0c1b7ad8e39538014dc6e6bd5d5a305feed7e7c5295beea8bc67dc0"
+      }
+    },
+    {
+      "id": "blade-catcher",
+      "title": "Blade Catcher",
+      "artist": "Keeley Bumford",
+      "aliases": [],
+      "duration_seconds": 39,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/e1b9d9c6a568093e1266f47ad828f7c65f34644bb1d375cc9aadff97415d4608.mp3",
+        "sha256": "e1b9d9c6a568093e1266f47ad828f7c65f34644bb1d375cc9aadff97415d4608"
+      }
+    },
+    {
+      "id": "bluish-light",
+      "title": "Bluish Light",
+      "artist": "Xueran Chen",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/954ffafc140dd30e7d67bf9de908fc2233e4d697d06cac16388531052d8eca3c.mp3",
+        "sha256": "954ffafc140dd30e7d67bf9de908fc2233e4d697d06cac16388531052d8eca3c"
+      }
+    },
+    {
+      "id": "boiling-blood",
+      "title": "Boiling Blood",
+      "artist": "Cristina Vee & Kylen Deporter",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/1505076a9acb655b237091f6bc87c7173445bb946e87202de196851dac99302b.mp3",
+        "sha256": "1505076a9acb655b237091f6bc87c7173445bb946e87202de196851dac99302b"
+      }
+    },
+    {
+      "id": "can-not-wait-for",
+      "title": "CanNot Wait For",
+      "artist": "Cristina Vee",
+      "aliases": [],
+      "duration_seconds": 30,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/cf7d11886c8b202aa0000688d13594df24d317c891d79589e3a29ea1f73e58ca.mp3",
+        "sha256": "cf7d11886c8b202aa0000688d13594df24d317c891d79589e3a29ea1f73e58ca"
+      }
+    },
+    {
+      "id": "controls-wishes",
+      "title": "Control's Wishes",
+      "artist": "Steven Grove",
+      "aliases": [],
+      "duration_seconds": 33,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/6a518d7d4fda8bbdc496eabd364b84f17e51d78ba54191008a21e3ac9d96ad20.mp3",
+        "sha256": "6a518d7d4fda8bbdc496eabd364b84f17e51d78ba54191008a21e3ac9d96ad20"
+      }
+    },
+    {
+      "id": "daydaydream",
+      "title": "Daydaydream",
+      "artist": "THE EITHER",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/1e8f41bed49fd15e4e99f9f9866f236e9ecd2734caf2adb0815a5cd50ba5f85f.mp3",
+        "sha256": "1e8f41bed49fd15e4e99f9f9866f236e9ecd2734caf2adb0815a5cd50ba5f85f"
+      }
+    },
+    {
+      "id": "der-hexenkonig",
+      "title": "Der Hexenkönig",
+      "artist": "Lappy",
+      "aliases": [],
+      "duration_seconds": 33,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/f16666b7c5899f576036722e6c6b1eb912fa619b51d5875142a8afd087e2dca1.mp3",
+        "sha256": "f16666b7c5899f576036722e6c6b1eb912fa619b51d5875142a8afd087e2dca1"
+      }
+    },
+    {
+      "id": "dormant-craving",
+      "title": "Dormant Craving",
+      "artist": "Mindia",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/02e2a2c536e1ae5af7341cb0508b20844533e4de35fa825e108d19032ca03d28.mp3",
+        "sha256": "02e2a2c536e1ae5af7341cb0508b20844533e4de35fa825e108d19032ca03d28"
+      }
+    },
+    {
+      "id": "ensheath",
+      "title": "Ensheath",
+      "artist": "Obadiah Brown-Beach",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/d6d99ce10b366bb0615d17f7f3be36e71a0bf098a5e7ef4266c30cc6b4446fc2.mp3",
+        "sha256": "d6d99ce10b366bb0615d17f7f3be36e71a0bf098a5e7ef4266c30cc6b4446fc2"
+      }
+    },
+    {
+      "id": "eternal-flame",
+      "title": "Eternal Flame",
+      "artist": "Forts",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/f2154bc3b6a22de409dd847bbebe4025df62105e96848e6c68fab82462fb5e5c.mp3",
+        "sha256": "f2154bc3b6a22de409dd847bbebe4025df62105e96848e6c68fab82462fb5e5c"
+      }
+    },
+    {
+      "id": "everythings-alright",
+      "title": "Everything's Alright",
+      "artist": "Kaori Sawada",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/ad420478882a9796652fc81a93202d4918d759d9607aafbaa794cee195afda82.mp3",
+        "sha256": "ad420478882a9796652fc81a93202d4918d759d9607aafbaa794cee195afda82"
+      }
+    },
+    {
+      "id": "figure-it-out",
+      "title": "Figure It Out",
+      "artist": "Edine",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/ad3a4b83faf5581ff2119a0cff6b3c103493c238c37fb73ccd9a70e4263164d0.mp3",
+        "sha256": "ad3a4b83faf5581ff2119a0cff6b3c103493c238c37fb73ccd9a70e4263164d0"
+      }
+    },
+    {
+      "id": "final-embrace",
+      "title": "Final Embrace",
+      "artist": "Laura Intravia",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/fdb6118958b121944c58ad94ed3f031ebf6fa2dc46b61bac055a58c9a532b31f.mp3",
+        "sha256": "fdb6118958b121944c58ad94ed3f031ebf6fa2dc46b61bac055a58c9a532b31f"
+      }
+    },
+    {
+      "id": "flame-shadow",
+      "title": "Flame Shadow",
+      "artist": "Laura Intravia",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/a1773d1236ddaac78b63641e5cb1eb6771c90227ed0f0e100b8d72c6eecebf4d.mp3",
+        "sha256": "a1773d1236ddaac78b63641e5cb1eb6771c90227ed0f0e100b8d72c6eecebf4d"
+      }
+    },
+    {
+      "id": "from-ash-to-fire",
+      "title": "From Ash to Fire",
+      "artist": "Hendric Buenck",
+      "aliases": [],
+      "duration_seconds": 39,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/74c8978a3d8982f4095fe50fa4d9a993759ff5969066cf1eaab27ef787659b4e.mp3",
+        "sha256": "74c8978a3d8982f4095fe50fa4d9a993759ff5969066cf1eaab27ef787659b4e"
+      }
+    },
+    {
+      "id": "go-my-way",
+      "title": "Go My Way",
+      "artist": "Mason Lieberman",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/6315f235c1aeb854cdf4ac65f6785e8ec2fa6c595a13f58793b23fe2ade97178.mp3",
+        "sha256": "6315f235c1aeb854cdf4ac65f6785e8ec2fa6c595a13f58793b23fe2ade97178"
+      }
+    },
+    {
+      "id": "heal-the-world",
+      "title": "Heal the World",
+      "artist": "Sarah Àlainn",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/355d4810c0564b5ff90f7d5a918768b34d52a2cf790decf1bf16e699d0581dff.mp3",
+        "sha256": "355d4810c0564b5ff90f7d5a918768b34d52a2cf790decf1bf16e699d0581dff"
+      }
+    },
+    {
+      "id": "here-in-vernal-terrene",
+      "title": "Here in Vernal Terrene",
+      "artist": "Yvonne Hsieh",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/3c5323cc3f45e149b21186571b6d8a007e80a137a74589f5ca26c9b20fbac799.mp3",
+        "sha256": "3c5323cc3f45e149b21186571b6d8a007e80a137a74589f5ca26c9b20fbac799"
+      }
+    },
+    {
+      "id": "hold-onto-the-light",
+      "title": "Hold onto the Light",
+      "artist": "Gabe Reali",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/2835e0895b9d2834e2d51f633535e9afc296d3ab40ad8d5da79e0aaa04dd1efc.mp3",
+        "sha256": "2835e0895b9d2834e2d51f633535e9afc296d3ab40ad8d5da79e0aaa04dd1efc"
+      }
+    },
+    {
+      "id": "hunters-song",
+      "title": "Hunter's Song",
+      "artist": "Adam Gubman",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/457ad06658ad56958c98aa6159395459cf46c75964f2b0fce3c7511f3fbafc85.mp3",
+        "sha256": "457ad06658ad56958c98aa6159395459cf46c75964f2b0fce3c7511f3fbafc85"
+      }
+    },
+    {
+      "id": "immutable",
+      "title": "Immutable",
+      "artist": "Melissa R. Kaplan",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/16972e7c5c0f7f8bba606072dc49d989a9f6afcd33d08d8559663963b74c91d3.mp3",
+        "sha256": "16972e7c5c0f7f8bba606072dc49d989a9f6afcd33d08d8559663963b74c91d3"
+      }
+    },
+    {
+      "id": "in-your-blue-eyes",
+      "title": "In Your Blue Eyes",
+      "artist": "Ave Mujica",
+      "aliases": [],
+      "duration_seconds": 37,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/21526994a4295e27f4596688b0fe72e0f074e72eb896fb55a25ff259ac930815.mp3",
+        "sha256": "21526994a4295e27f4596688b0fe72e0f074e72eb896fb55a25ff259ac930815"
+      }
+    },
+    {
+      "id": "keep-the-torch",
+      "title": "Keep the Torch",
+      "artist": "Melissa R. Kaplan",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/e058c3555b4f24d172afa6996f4161d050295c985b00fa8844049f05a143d131.mp3",
+        "sha256": "e058c3555b4f24d172afa6996f4161d050295c985b00fa8844049f05a143d131"
+      }
+    },
+    {
+      "id": "little-wish",
+      "title": "Little Wish",
+      "artist": "Sincere",
+      "aliases": [],
+      "duration_seconds": 31,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/217d22a80ef4ccd3c430ab183e360d5e16ef32314e4e4567d78fc951e65c41e0.mp3",
+        "sha256": "217d22a80ef4ccd3c430ab183e360d5e16ef32314e4e4567d78fc951e65c41e0"
+      }
+    },
+    {
+      "id": "lullabye",
+      "title": "Lullabye",
+      "artist": "Obadiah Brown-Beach",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/fb617d702e9a6d1ce3a732f46b39e70e9b62caeec06c8480f9226ae1f23ff614.mp3",
+        "sha256": "fb617d702e9a6d1ce3a732f46b39e70e9b62caeec06c8480f9226ae1f23ff614"
+      }
+    },
+    {
+      "id": "manifesto",
+      "title": "Manifesto",
+      "artist": "Substantial & Gracie Van Brunt & Forts & Sarah Blandy & Dasloe",
+      "aliases": [],
+      "duration_seconds": 37,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/3f406a9613d5c0cdaacead4f5e2fd153d2161bf020fed981dc2503d69d66b396.mp3",
+        "sha256": "3f406a9613d5c0cdaacead4f5e2fd153d2161bf020fed981dc2503d69d66b396"
+      }
+    },
+    {
+      "id": "march-on",
+      "title": "March On!",
+      "artist": "Laura Intravia",
+      "aliases": [],
+      "duration_seconds": 38,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/545b143e7ebaf31e74b4138fa04828036c71ad018f2c4ee5fdf365dd16883fe5.mp3",
+        "sha256": "545b143e7ebaf31e74b4138fa04828036c71ad018f2c4ee5fdf365dd16883fe5"
+      }
+    },
+    {
+      "id": "mortal-eye",
+      "title": "Mortal Eye",
+      "artist": "BONZIE & Christine Hals",
+      "aliases": [],
+      "duration_seconds": 31,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/8d2e16c154f3a3487d9e91cc2f83e96a5f30cdf0a4bf9c86b297239156168250.mp3",
+        "sha256": "8d2e16c154f3a3487d9e91cc2f83e96a5f30cdf0a4bf9c86b297239156168250"
+      }
+    },
+    {
+      "id": "mystic-light-quest",
+      "title": "Mystic Light Quest",
+      "artist": "Machico",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/d27065ed603a6371ac472cce2b4848d0493049aeb67a7b310861d318df5c57ae.mp3",
+        "sha256": "d27065ed603a6371ac472cce2b4848d0493049aeb67a7b310861d318df5c57ae"
+      }
+    },
+    {
+      "id": "nightmares-descent",
+      "title": "Nightmare's Descent",
+      "artist": "Dana Zulpykhar",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/7dde81c53f2d105afc099fe1bf2c0ea981d8b17140aed75eac65912dde66a388.mp3",
+        "sha256": "7dde81c53f2d105afc099fe1bf2c0ea981d8b17140aed75eac65912dde66a388"
+      }
+    },
+    {
+      "id": "one-by-one",
+      "title": "One by One",
+      "artist": "Roo Savill",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/43569603c83f50b03f482b0fb162f854c94ece4deba4089f5c97a6956df9dd23.mp3",
+        "sha256": "43569603c83f50b03f482b0fb162f854c94ece4deba4089f5c97a6956df9dd23"
+      }
+    },
+    {
+      "id": "operation-ashring",
+      "title": "Operation Ashring",
+      "artist": "X.ARI",
+      "aliases": [],
+      "duration_seconds": 25,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/263ba677dd1db2543db62deec24ea9d00abdd16a0713c8d713e37a410ff04e84.mp3",
+        "sha256": "263ba677dd1db2543db62deec24ea9d00abdd16a0713c8d713e37a410ff04e84"
+      }
+    },
+    {
+      "id": "operation-basepoint",
+      "title": "Operation Basepoint",
+      "artist": "Life Awaits",
+      "aliases": [],
+      "duration_seconds": 29,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/ac69898776b243980efc2c4c62ca35ced3ab5b239f7eb1f09ad8be1ec54bc63d.mp3",
+        "sha256": "ac69898776b243980efc2c4c62ca35ced3ab5b239f7eb1f09ad8be1ec54bc63d"
+      }
+    },
+    {
+      "id": "operation-blade",
+      "title": "Operation Blade",
+      "artist": "Xueran Chen",
+      "aliases": [],
+      "duration_seconds": 27,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/f09c209504f5390360f921b2e6fa091664b7712e5dff368fa357757413329496.mp3",
+        "sha256": "f09c209504f5390360f921b2e6fa091664b7712e5dff368fa357757413329496"
+      }
+    },
+    {
+      "id": "operation-deepness",
+      "title": "Operation Deepness",
+      "artist": "Vas Angelov & Bailey Jehl",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/b0dfb55ce245bbc7cdeaeccc00873839f3b584dbdde49c9bc38b0442b22b79e2.mp3",
+        "sha256": "b0dfb55ce245bbc7cdeaeccc00873839f3b584dbdde49c9bc38b0442b22b79e2"
+      }
+    },
+    {
+      "id": "operation-lead-seal",
+      "title": "Operation Lead Seal",
+      "artist": "X.ARI",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/9e49ad6b6840408f1550f4edd8cdf5fdba71bfc0fd97d2f264b1d0af4bf57a8b.mp3",
+        "sha256": "9e49ad6b6840408f1550f4edd8cdf5fdba71bfc0fd97d2f264b1d0af4bf57a8b"
+      }
+    },
+    {
+      "id": "operation-pine-soot",
+      "title": "Operation Pine Soot",
+      "artist": "Life Awaits",
+      "aliases": [],
+      "duration_seconds": 39,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/26101711d90deb1987ac52dba35ff0983bd85bd277d1b1295edce18750395c6d.mp3",
+        "sha256": "26101711d90deb1987ac52dba35ff0983bd85bd277d1b1295edce18750395c6d"
+      }
+    },
+    {
+      "id": "operation-pyrite",
+      "title": "Operation Pyrite",
+      "artist": "Alan Day",
+      "aliases": [],
+      "duration_seconds": 31,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/10f1079e306b786a5516f2fe3f56cac6b4eff8dc8cbc6704e3a5b87ca805ac41.mp3",
+        "sha256": "10f1079e306b786a5516f2fe3f56cac6b4eff8dc8cbc6704e3a5b87ca805ac41"
+      }
+    },
+    {
+      "id": "operation-wild-scales",
+      "title": "Operation Wild Scales",
+      "artist": "Gabe Reali & Kayraa",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/a0249ab76652ad413543b579045f6e552568d3743eb7577234d2af05d57dfc11.mp3",
+        "sha256": "a0249ab76652ad413543b579045f6e552568d3743eb7577234d2af05d57dfc11"
+      }
+    },
+    {
+      "id": "radiant",
+      "title": "Radiant",
+      "artist": "Mary Clare Clemons",
+      "aliases": [],
+      "duration_seconds": 29,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/46793ee17701b633cb7ad516bcfc64ae6f7087536075256bcfe2f00816843fc4.mp3",
+        "sha256": "46793ee17701b633cb7ad516bcfc64ae6f7087536075256bcfe2f00816843fc4"
+      }
+    },
+    {
+      "id": "rekindle",
+      "title": "Rekindle",
+      "artist": "Üyanga Bold",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/70ae0931be77d031694503f870e8ca47546cfbfda43bd5726c7e18be41c53b82.mp3",
+        "sha256": "70ae0931be77d031694503f870e8ca47546cfbfda43bd5726c7e18be41c53b82"
+      }
+    },
+    {
+      "id": "renegade",
+      "title": "Renegade",
+      "artist": "Substantial & X.ARI",
+      "aliases": [],
+      "duration_seconds": 26,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/50f05996de8913118396ed70fa90ed3873639d56b333583b9e0b061d9df755d2.mp3",
+        "sha256": "50f05996de8913118396ed70fa90ed3873639d56b333583b9e0b061d9df755d2"
+      }
+    },
+    {
+      "id": "requiem",
+      "title": "Requiem",
+      "artist": "Serge Liberovsky",
+      "aliases": [],
+      "duration_seconds": 37,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/f39ddbd3a118ec8b5753ec269739acaf10b9828cb70ad84d909ca5ad8d3d9e08.mp3",
+        "sha256": "f39ddbd3a118ec8b5753ec269739acaf10b9828cb70ad84d909ca5ad8d3d9e08"
+      }
+    },
+    {
+      "id": "rock-the-night-away",
+      "title": "Rock the Night Away",
+      "artist": "Cristina Vee",
+      "aliases": [],
+      "duration_seconds": 32,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/5fbeb2adbec5eac7e714a923e3bd189cf32c3d099fd684837f5ab565d9229944.mp3",
+        "sha256": "5fbeb2adbec5eac7e714a923e3bd189cf32c3d099fd684837f5ab565d9229944"
+      }
+    },
+    {
+      "id": "sentenced",
+      "title": "Sentenced",
+      "artist": "Allie Armstrong",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/4f6d2c8fe493029a4d60eca050dadf7a4e5b528b6bb63e2474f6a1b11c5626b3.mp3",
+        "sha256": "4f6d2c8fe493029a4d60eca050dadf7a4e5b528b6bb63e2474f6a1b11c5626b3"
+      }
+    },
+    {
+      "id": "settle-into-ash",
+      "title": "Settle Into Ash",
+      "artist": "Tyler Smith",
+      "aliases": [],
+      "duration_seconds": 39,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/5415517903f0cc09a07ef98af919edd580d837073e99bf2fd6ea6a82d64a6ed9.mp3",
+        "sha256": "5415517903f0cc09a07ef98af919edd580d837073e99bf2fd6ea6a82d64a6ed9"
+      }
+    },
+    {
+      "id": "signori-dei-lupi",
+      "title": "Signore dei Lupi",
+      "artist": "Shawn W. Smith",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/fbb61603828664109bd10b770d1f2c8618b79542741b56f5eae9c132d16e3643.mp3",
+        "sha256": "fbb61603828664109bd10b770d1f2c8618b79542741b56f5eae9c132d16e3643"
+      }
+    },
+    {
+      "id": "silver-lining",
+      "title": "Silver Lining",
+      "artist": "Abdiel Gonzalez",
+      "aliases": [],
+      "duration_seconds": 38,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/b56d1653ed6d33d8fdb63d209f763bb415b312b544cebb69c57e3688a6ba5ee3.mp3",
+        "sha256": "b56d1653ed6d33d8fdb63d209f763bb415b312b544cebb69c57e3688a6ba5ee3"
+      }
+    },
+    {
+      "id": "skeletal-wings",
+      "title": "Skeletal Wings",
+      "artist": "Adai Song",
+      "aliases": [],
+      "duration_seconds": 38,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/537c76142f1adc8c957d1750453e707ea504fa6e2427462b3084d63f5dbc59c1.mp3",
+        "sha256": "537c76142f1adc8c957d1750453e707ea504fa6e2427462b3084d63f5dbc59c1"
+      }
+    },
+    {
+      "id": "somniomancer",
+      "title": "Somniomancer",
+      "artist": "Crywolf",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/97469a81d31d4661585c7e02917353cd54f26a97dcdd8c56f841159d220978ae.mp3",
+        "sha256": "97469a81d31d4661585c7e02917353cd54f26a97dcdd8c56f841159d220978ae"
+      }
+    },
+    {
+      "id": "song-of-fools",
+      "title": "Song of Fools",
+      "artist": "Steven Grove",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/1038a782a3f0e15f2bc48948e110b53290ccfce0c13d8abe8c069c96cbc50882.mp3",
+        "sha256": "1038a782a3f0e15f2bc48948e110b53290ccfce0c13d8abe8c069c96cbc50882"
+      }
+    },
+    {
+      "id": "spark-for-dream",
+      "title": "Spark for Dream",
+      "artist": "Cristina Vee",
+      "aliases": [],
+      "duration_seconds": 26,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/82cd2ce4e00d7def941d67263f4b95019e8da7beaeb04a6aca3c62aeed2f5b40.mp3",
+        "sha256": "82cd2ce4e00d7def941d67263f4b95019e8da7beaeb04a6aca3c62aeed2f5b40"
+      }
+    },
+    {
+      "id": "squad-unknown",
+      "title": "Squad Unknown",
+      "artist": "Anna Carmela",
+      "aliases": [],
+      "duration_seconds": 38,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/b1dc585acae7dc8630e9a6ab96e0cf6f1bb59c2bc31e9ef09ca3261f9c3b8ae1.mp3",
+        "sha256": "b1dc585acae7dc8630e9a6ab96e0cf6f1bb59c2bc31e9ef09ca3261f9c3b8ae1"
+      }
+    },
+    {
+      "id": "stainless-heart",
+      "title": "Stainless Heart",
+      "artist": "Alan Day",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/f9cf505d8b5323bb137ecc4851fc241fc9211d70251de8ca87c63fab73fcb597.mp3",
+        "sha256": "f9cf505d8b5323bb137ecc4851fc241fc9211d70251de8ca87c63fab73fcb597"
+      }
+    },
+    {
+      "id": "standchen",
+      "title": "Ständchen",
+      "artist": "Airton Santos Araujo",
+      "aliases": [],
+      "duration_seconds": 38,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/3545153cd11ab574f4873d6898f74d59fcf87b1b06a778e22f920c6ec7d5d11b.mp3",
+        "sha256": "3545153cd11ab574f4873d6898f74d59fcf87b1b06a778e22f920c6ec7d5d11b"
+      }
+    },
+    {
+      "id": "the-after",
+      "title": "The After",
+      "artist": "Chris Mann & Sage X Price",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/0c4a2d7ae104ef7bf078c6c8dee09afb1e244114838a092554053cd640e2b84c.mp3",
+        "sha256": "0c4a2d7ae104ef7bf078c6c8dee09afb1e244114838a092554053cd640e2b84c"
+      }
+    },
+    {
+      "id": "the-survivor-the-winner",
+      "title": "The Survivor, The Winner",
+      "artist": "MAI",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/8adc25d5cf11fb05539aa6a18128fa4b0fffb6f284e38a4492827c0854de76e2.mp3",
+        "sha256": "8adc25d5cf11fb05539aa6a18128fa4b0fffb6f284e38a4492827c0854de76e2"
+      }
+    },
+    {
+      "id": "thorns-in-you",
+      "title": "Thorns in You",
+      "artist": "Aretha Scruggs",
+      "aliases": [],
+      "duration_seconds": 33,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/7f051f475677cc46462f7f776f826a35ad8cfb817665ac88ffe4d7930b7df201.mp3",
+        "sha256": "7f051f475677cc46462f7f776f826a35ad8cfb817665ac88ffe4d7930b7df201"
+      }
+    },
+    {
+      "id": "towerfierce",
+      "title": "Towerfierce",
+      "artist": "Go Shiina",
+      "aliases": [],
+      "duration_seconds": 39,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/6bbdccc56a74638d02758dd9ad506102c1eb463aa8148a1d7aa50b379457cfa1.mp3",
+        "sha256": "6bbdccc56a74638d02758dd9ad506102c1eb463aa8148a1d7aa50b379457cfa1"
+      }
+    },
+    {
+      "id": "undaunted",
+      "title": "Undaunted",
+      "artist": "KAMIA",
+      "aliases": [],
+      "duration_seconds": 33,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/1f86527b12d633e2f6a7b150f648bfc4152cba322f1d96ac0b957430a98e668f.mp3",
+        "sha256": "1f86527b12d633e2f6a7b150f648bfc4152cba322f1d96ac0b957430a98e668f"
+      }
+    },
+    {
+      "id": "undertopia",
+      "title": "Undertopia",
+      "artist": "Keeley Bumford",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/5e58aeeb75aa30d65c32f7f7a9a15438ba09cd7b8482ce9d9f1082a3d2c4a08f.mp3",
+        "sha256": "5e58aeeb75aa30d65c32f7f7a9a15438ba09cd7b8482ce9d9f1082a3d2c4a08f"
+      }
+    },
+    {
+      "id": "unmask",
+      "title": "Unmask",
+      "artist": "Sarah Pinzon",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/2b4b45b42d8babd28fb5afb3e0f968003a132a8d23bf0bde9c152ad27346cb24.mp3",
+        "sha256": "2b4b45b42d8babd28fb5afb3e0f968003a132a8d23bf0bde9c152ad27346cb24"
+      }
+    },
+    {
+      "id": "warm-and-small-light",
+      "title": "Warm and Small Light",
+      "artist": "Mayumi Kaneko",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/4cfcbe1f87ebe7a0cbe3abb68a45bc177932c535b268e99cb4940701154cb415.mp3",
+        "sha256": "4cfcbe1f87ebe7a0cbe3abb68a45bc177932c535b268e99cb4940701154cb415"
+      }
+    },
+    {
+      "id": "water-quench",
+      "title": "Water Quench",
+      "artist": "Cristina Vee",
+      "aliases": [],
+      "duration_seconds": 35,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/be21c48e339a0eb8b4a03ae804297edc00d62f3cc13b102ad56c4d5b6c478cee.mp3",
+        "sha256": "be21c48e339a0eb8b4a03ae804297edc00d62f3cc13b102ad56c4d5b6c478cee"
+      }
+    },
+    {
+      "id": "whistle-stop",
+      "title": "Whistle Stop",
+      "artist": "Emmanuel Ventura-Cruess",
+      "aliases": [],
+      "duration_seconds": 36,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/746be0debe34c7f50f86c1de73202b1c59dddbe6ebf723c314f7ddc0c431f21b.mp3",
+        "sha256": "746be0debe34c7f50f86c1de73202b1c59dddbe6ebf723c314f7ddc0c431f21b"
+      }
+    },
+    {
+      "id": "winged-step",
+      "title": "Winged Step",
+      "artist": "Ivoris",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/16d36bad536e6f3b20fde296c86e058693aaff85d8eeb4ba4ecbe7470052ef3b.mp3",
+        "sha256": "16d36bad536e6f3b20fde296c86e058693aaff85d8eeb4ba4ecbe7470052ef3b"
+      }
+    },
+    {
+      "id": "winter-absolution",
+      "title": "Winter Absolution",
+      "artist": "Adam Gubman",
+      "aliases": [],
+      "duration_seconds": 34,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/67354eeff08c570d829c3b71242b7d0fffc8e5b3a0087bb7d700318b6bb738b0.mp3",
+        "sha256": "67354eeff08c570d829c3b71242b7d0fffc8e5b3a0087bb7d700318b6bb738b0"
+      }
+    },
+    {
+      "id": "wrathful-cerulean-flame",
+      "title": "Wrathful Cerulean Flame",
+      "artist": "Laura Intravia",
+      "aliases": [],
+      "duration_seconds": 37,
+      "enabled": true,
+      "clip": {
+        "key": "musiquiz/39b1e968d0369be07776ecb9ad8363ee2e2f4d91f23c713a04436f91f997cc31.mp3",
+        "sha256": "39b1e968d0369be07776ecb9ad8363ee2e2f4d91f23c713a04436f91f997cc31"
+      }
+    }
+  ]
+}
