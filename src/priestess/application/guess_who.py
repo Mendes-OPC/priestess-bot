@@ -8,6 +8,5 @@ GUESS_WHO = MediaGameSpec(
     rules=guess_who.RULES,
     snapshot=guess_who.snapshot,
     media_options=guess_who.media_options,
-    attachment_name="guess-who.png",
-    content_type="image/png",
+    attachment_stem="guess-who",
 )

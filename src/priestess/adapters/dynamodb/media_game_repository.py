@@ -90,6 +90,7 @@ def _participation_from_item(item: dict[str, Any]) -> MediaParticipation:
         guess_id=item["guess_id"],
         correct=bool(item["correct"]),
         points=item.get("points", 0),
+        display_name=item.get("display_name", ""),
     )
 
 
@@ -312,7 +313,7 @@ class DynamoMediaGameRepository:
             )
             items = [
                 self._meta_check(session, now),
-                self._player_put(session, p, now),
+                self._player_put(session, p, display_name, now),
                 *(
                     score_update(
                         self._table,
@@ -361,7 +362,7 @@ class DynamoMediaGameRepository:
         }
 
     def _player_put(
-        self, session: MediaSession, p: MediaParticipation, now: datetime
+        self, session: MediaSession, p: MediaParticipation, display_name: str, now: datetime
     ) -> dict[str, Any]:
         item = {
             PK: self._pk(session.guild_id, session.round_date),
@@ -370,6 +371,7 @@ class DynamoMediaGameRepository:
             "guess_id": p.guess_id,
             "correct": p.correct,
             "points": p.points,
+            "display_name": display_name,
             "season_id": session.season_id,
             "guessed_at": iso(now),
         }

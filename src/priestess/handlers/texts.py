@@ -1,15 +1,17 @@
 """Textos mostrados no Discord. Ficam aqui para que o domínio não conheça apresentação."""
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Any
 
 from priestess.application.catalog_admin import CatalogStatus, PublishResult
 from priestess.application.ranking import RankingPage
 from priestess.application.seasons import SeasonView
+from priestess.domain import musiquiz
 from priestess.domain.arkdle import ArkdleSession, Hint
 from priestess.domain.calendar import GAME_TZ
 from priestess.domain.guess_who import POINTS
-from priestess.domain.media_game import MediaSession
+from priestess.domain.media_game import MediaParticipation, MediaSession
 from priestess.domain.season import Season
 from priestess.ports.ranking_repository import RankingRow
 
@@ -140,8 +142,14 @@ class GuessWhoTexts:
             "Use `/guess-who palpite`."
         )
 
-    def revealed(self, session: MediaSession, winners: int, players: int, media_ok: bool) -> str:
-        who = "ninguém acertou" if winners == 0 else f"{winners} de {players} acertaram"
+    def revealed(
+        self,
+        session: MediaSession,
+        winners: Sequence[MediaParticipation],
+        players: int,
+        media_ok: bool,
+    ) -> str:
+        who = "ninguém acertou" if not winners else f"{len(winners)} de {players} acertaram"
         text = f"⏰ **Guess Who encerrado!** Era **{session.answer.name}**: {who}."
         if not media_ok:
             text += "\nA imagem original está indisponível no momento."
@@ -151,6 +159,56 @@ class GuessWhoTexts:
         # Sem o nome: cancelar serve justamente para não revelar (ex.: imagem com problema).
         return (
             "🚫 **O Guess Who de hoje foi cancelado pela moderação.** "
+            "A resposta não será revelada; pontos já ganhos continuam valendo."
+        )
+
+
+MAX_WINNER_NAMES = 10
+"""Nomes listados na revelação; acima disso, só a contagem do restante."""
+
+
+def winner_names(winners: Sequence[MediaParticipation]) -> str:
+    """Quem acertou, na ordem dos palpites gravados, com escape de Markdown."""
+    names = [escape_md(p.display_name or "Jogador") for p in winners[:MAX_WINNER_NAMES]]
+    rest = len(winners) - len(names)
+    return ", ".join(names) + (f" e mais {rest}" if rest else "")
+
+
+class MusiquizTexts:
+    """Implementa a porta MediaTextsPort. Nada aqui pode revelar a música antes das 22h."""
+
+    def opened(self, session: MediaSession) -> str:
+        return (
+            "🎵 **O Musiquiz de hoje começou!** Que música é esta?\n"
+            f"Você tem **uma** tentativa até as 22h, e acertar vale {musiquiz.POINTS} pontos. "
+            "Use `/musiquiz palpite`."
+        )
+
+    def revealed(
+        self,
+        session: MediaSession,
+        winners: Sequence[MediaParticipation],
+        players: int,
+        media_ok: bool,
+    ) -> str:
+        answer = session.answer
+        artist = answer.detail("artist")
+        seconds = answer.detail("duration_seconds")
+        head = f"⏰ **Musiquiz encerrado!** Era **{escape_md(answer.name)}**"
+        if artist:
+            head += f", de {escape_md(artist)}"
+        if seconds:
+            head += f" (trecho de {seconds} s)"
+        lines = [head + "."]
+        if winners:
+            lines.append(f"Acertaram ({len(winners)} de {players}): {winner_names(winners)}.")
+        else:
+            lines.append("Ninguém acertou." if players else "Ninguém arriscou hoje.")
+        return "\n".join(lines)
+
+    def cancelled(self) -> str:
+        return (
+            "🚫 **O Musiquiz de hoje foi cancelado pela moderação.** "
             "A resposta não será revelada; pontos já ganhos continuam valendo."
         )
 

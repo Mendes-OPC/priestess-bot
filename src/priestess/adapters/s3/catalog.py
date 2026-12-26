@@ -18,7 +18,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 
 from priestess.domain import guess_who, musiquiz
 from priestess.domain.arkdle import InvalidCatalogError, OperatorCatalog, parse_catalog
-from priestess.domain.errors import InfrastructureError
+from priestess.domain.errors import CatalogNotPublishedError, InfrastructureError
 from priestess.ports.clock import Clock
 
 ARKDLE_KEY = "catalogs/arkdle/operators.json"
@@ -62,6 +62,11 @@ class S3Catalog(Generic[C]):  # noqa: UP046 (o Python local ainda é 3.11)
         try:
             self._refresh(now)
         except (ClientError, BotoCoreError) as exc:
+            missing = isinstance(exc, ClientError) and _error_code(exc) == "NoSuchKey"
+            if missing and self._catalog is None:
+                raise CatalogNotPublishedError(
+                    f"O catálogo do {self._label} ainda não foi publicado."
+                ) from exc
             if self._catalog and self._confirmed_at and now - self._confirmed_at < STALE_LIMIT:
                 logger.warning("S3 indisponível; usando o último catálogo válido: %s", exc)
                 return self._catalog
@@ -77,7 +82,7 @@ class S3Catalog(Generic[C]):  # noqa: UP046 (o Python local ainda é 3.11)
         try:
             resp = self._s3.get_object(**params)
         except ClientError as exc:
-            if exc.response.get("Error", {}).get("Code") in ("304", "NotModified"):
+            if _error_code(exc) in ("304", "NotModified"):
                 self._confirmed_at = now
                 return
             raise
@@ -90,6 +95,10 @@ class S3Catalog(Generic[C]):  # noqa: UP046 (o Python local ainda é 3.11)
             logger.error("Catálogo %s recusado: %s", etag, exc)
             return
         self._catalog, self._etag, self._confirmed_at = catalog, etag, now
+
+
+def _error_code(exc: ClientError) -> str:
+    return str(exc.response.get("Error", {}).get("Code", ""))
 
 
 class S3ArkdleCatalog(S3Catalog[OperatorCatalog]):

@@ -9,7 +9,7 @@ from moto import mock_aws
 
 from priestess.adapters.s3.catalog import ARKDLE_KEY, S3ArkdleCatalog
 from priestess.adapters.s3.catalog_store import S3CatalogStore
-from priestess.domain.errors import InfrastructureError
+from priestess.domain.errors import CatalogNotPublishedError, InfrastructureError
 
 BUCKET = "priestess-catalogs-test"
 ATTRS = {"gender": "Mulher", "class": "Guard"}
@@ -100,8 +100,14 @@ def test_s3_fora_usa_o_ultimo_valido_por_24h(s3):
         cat.get()
 
 
-def test_sem_catalogo_e_erro_de_infraestrutura(s3):
-    with pytest.raises(InfrastructureError):
+def test_catalogo_nunca_publicado_e_um_estado_e_nao_uma_falha(s3):
+    with pytest.raises(CatalogNotPublishedError):
+        S3ArkdleCatalog(s3, BUCKET, Clock()).get()
+
+
+def test_catalogo_publicado_mas_invalido_e_erro_de_infraestrutura(s3):
+    s3.put_object(Bucket=BUCKET, Key=ARKDLE_KEY, Body=b"nao e json")
+    with pytest.raises(InfrastructureError, match="Nenhum catálogo válido"):
         S3ArkdleCatalog(s3, BUCKET, Clock()).get()
 
 
@@ -165,7 +171,7 @@ def test_catalogo_do_guess_who_e_lido_com_o_mesmo_cache(s3):
 def test_sem_catalogo_do_guess_who_o_erro_cita_o_jogo(s3):
     from priestess.adapters.s3.catalog import S3GuessWhoCatalog
 
-    with pytest.raises(InfrastructureError, match="Guess Who"):
+    with pytest.raises(CatalogNotPublishedError, match="Guess Who"):
         S3GuessWhoCatalog(s3, BUCKET, Clock()).get()
 
 

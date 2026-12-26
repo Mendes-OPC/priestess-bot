@@ -54,9 +54,8 @@ class MediaGameSpec:
     """Item do catálogo -> resposta congelada na sessão."""
     media_options: Callable[[Any], tuple[RoundMedia, ...]]
     """Item do catálogo -> mídias sorteáveis para a rodada."""
-    attachment_name: str
-    """Nome do anexo no Discord: nunca o da resposta."""
-    content_type: str
+    attachment_stem: str
+    """Nome do anexo no Discord, sem a extensão (que vem do arquivo): nunca o da resposta."""
 
     @property
     def channel(self) -> str:

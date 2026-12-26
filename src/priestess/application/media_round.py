@@ -14,6 +14,10 @@ Encerramento (22h): conclui e revela a resposta e o número de acertos, com a m�
 quando o jogo tem uma (no Guess Who, a arte original). Se ela não puder ser lida (ou não bater
 com o hash), a revelação sai só com o texto e avisa.
 
+Sem catálogo publicado (CatalogNotPublishedError), o jogo fica parado: nenhuma sessão é criada,
+o jogador recebe "não há rodada hoje" e o ciclo não registra falha (nem dispara alarme). Assim um
+jogo novo pode ir ao ar antes do seu acervo.
+
 Encerramento manual (/guess-who encerrar): a Lambda HTTP muda o estado (com o autor) e esta
 classe só publica o anúncio, pelo mesmo `close_guild`: revelação, ou aviso de cancelamento sem
 revelar. O anúncio é marcado depois de publicado; se falhar, as 22h publicam.
@@ -21,17 +25,30 @@ revelar. O anúncio é marcado depois de publicado; se falhar, as 22h publicam.
 
 import logging
 import random
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, datetime
+from pathlib import PurePosixPath
 from typing import Protocol
 
 from priestess.application.media_game import MediaCatalogProvider, MediaGameSpec
 from priestess.application.setup import GuildSetupService
 from priestess.domain.arkdle import REPEAT_WINDOW
 from priestess.domain.calendar import closes_at
-from priestess.domain.errors import ConflictError, InfrastructureError, PriestessError
+from priestess.domain.errors import (
+    CatalogNotPublishedError,
+    ConflictError,
+    InfrastructureError,
+    PriestessError,
+)
 from priestess.domain.guild import GuildConfig
-from priestess.domain.media_game import MediaRef, MediaSession, SessionStatus, check_integrity
+from priestess.domain.media_game import (
+    MediaParticipation,
+    MediaRef,
+    MediaSession,
+    SessionStatus,
+    check_integrity,
+)
 from priestess.domain.season import Season
 from priestess.domain.selection import choose
 from priestess.ports.catalog import MediaReader
@@ -41,6 +58,9 @@ from priestess.ports.media_game_repository import MediaGameRepository
 MAX_START_ATTEMPTS = 3
 """A primeira execução e as duas retentativas assíncronas da Lambda."""
 
+CONTENT_TYPES = {".png": "image/png", ".mp3": "audio/mpeg", ".ogg": "audio/ogg"}
+"""Tipo do anexo pela extensão da chave (que a validação do catálogo já restringe)."""
+
 logger = logging.getLogger("priestess.media_round")
 
 
@@ -48,7 +68,11 @@ class MediaTextsPort(Protocol):
     def opened(self, session: MediaSession) -> str: ...
 
     def revealed(
-        self, session: MediaSession, winners: int, players: int, media_ok: bool
+        self,
+        session: MediaSession,
+        winners: Sequence[MediaParticipation],
+        players: int,
+        media_ok: bool,
     ) -> str: ...
 
     def cancelled(self) -> str: ...
@@ -79,7 +103,13 @@ class MediaGameRound:
 
     def open_guild(self, config: GuildConfig, day: date, season: Season, now: datetime) -> None:
         guild_id = config.guild_id
-        session = self._repo.get_session(guild_id, day) or self._draw(guild_id, day, season, now)
+        session = self._repo.get_session(guild_id, day)
+        if session is None:
+            try:
+                session = self._draw(guild_id, day, season, now)
+            except CatalogNotPublishedError:
+                logger.info("%s sem catálogo publicado: sem rodada", self._spec.rules.title)
+                return
         if session.status is not SessionStatus.SCHEDULED:
             return  # já publicada, encerrada ou abandonada (FAILED_TO_START)
 
@@ -152,7 +182,7 @@ class MediaGameRound:
             message_id = self._setup.post(config, self._spec.channel, self._texts.cancelled())
         else:
             players = self._repo.list_participations(guild_id, day)
-            winners = sum(1 for p in players if p.correct)
+            winners = [p for p in players if p.correct]
             attachment, media_ok = self._revealed(session)
             content = self._texts.revealed(session, winners, len(players), media_ok)
             message_id = self._setup.post(config, self._spec.channel, content, attachment)
@@ -184,4 +214,6 @@ class MediaGameRound:
         stored = self._media.read(ref.key, ref.version_id)
         check_integrity(ref, stored.body)
         # O nome do arquivo aparece no Discord: nunca o da resposta.
-        return Attachment(self._spec.attachment_name, stored.body, self._spec.content_type)
+        ext = PurePosixPath(ref.key).suffix.lower()
+        content_type = CONTENT_TYPES.get(ext, "application/octet-stream")
+        return Attachment(f"{self._spec.attachment_stem}{ext}", stored.body, content_type)

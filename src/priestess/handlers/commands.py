@@ -89,6 +89,30 @@ COMMANDS: tuple[Command, ...] = (
         ),
     ),
     Command(
+        "musiquiz",
+        "Musiquiz: adivinhe a música pelo trecho",
+        subcommands=(
+            Subcommand(
+                "palpite",
+                "Sua única tentativa de hoje (nome desconhecido não gasta a tentativa)",
+                guess_handler("musiquiz", "musica"),
+                (Option("musica", "Título da música"),),
+            ),
+            Subcommand(
+                "encerrar",
+                "Encerra a rodada de hoje antes das 22h (Gerenciar Servidor)",
+                close_handler("musiquiz"),
+                (
+                    Option(
+                        "acao",
+                        "Revelar a resposta ou cancelar sem revelar",
+                        choices=(("Revelar", "revelar"), ("Cancelar", "cancelar")),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    Command(
         "ranking",
         "Ranking da temporada neste servidor",
         handler=ranking.show,

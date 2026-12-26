@@ -173,4 +173,8 @@ Decisões (confirmadas em 25/12):
     deploy e os trechos do usuário.
 24. (01/01) Rodada, `/musiquiz palpite`, revelação com título, artista, duração e vencedores,
     `/musiquiz encerrar`; ligado nas duas Lambdas.
+    **Código pronto** em 26/12: `application/musiquiz.py` (`MUSIQUIZ`), `MusiquizTexts` (vencedores
+    pelo nome gravado no palpite, até 10), anexo com tipo pela extensão (`audio/mpeg`/`audio/ogg`);
+    sem catálogo publicado (`CatalogNotPublishedError`) o jogo fica parado, sem falha nem alarme.
+    Falta deploy, registro dos comandos e o catálogo.
 25. (03/01) Deploy, carga, teste nos dois servidores, documento e README.

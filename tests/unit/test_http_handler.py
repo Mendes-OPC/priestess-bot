@@ -207,6 +207,8 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
         ("arkdle", "dicas"),
         ("guess-who", "palpite"),
         ("guess-who", "encerrar"),
+        ("musiquiz", "palpite"),
+        ("musiquiz", "encerrar"),
         ("ranking", ""),
         ("temporada", "criar"),
         ("temporada", "listar"),
@@ -616,3 +618,27 @@ def test_falha_ao_agendar_o_anuncio_nao_desfaz_o_encerramento():
     repo = GuessWhoRepo()
     content = reply(guess_who_app(repo, Jobs(fail=True)).handle(event(close_command("revelar"))))
     assert "Rodada encerrada" in content and repo.session.status.value == "COMPLETED"
+
+
+def test_musiquiz_palpite_vai_para_o_servico_do_musiquiz():
+    from priestess.application.media_game import MediaGameService
+    from priestess.application.musiquiz import MUSIQUIZ
+    from tests.unit.test_musiquiz import CATALOG as MQ_CATALOG
+
+    class MqCatalog:
+        def get(self):
+            return MQ_CATALOG
+
+    repo = GuessWhoRepo()
+    service = MediaGameService(MUSIQUIZ, repo, MqCatalog(), Clock())
+    payload = command("palpite", musica="speed of light")
+    payload["data"]["name"] = "musiquiz"
+    resp = app(media_games={"musiquiz": service}).handle(event(payload))
+    assert "Incorreto" in reply(resp)  # a sessão do fake é a do Guess Who (Chen)
+    assert len(repo.saved) == 1
+    fresh = GuessWhoRepo()
+    service = MediaGameService(MUSIQUIZ, fresh, MqCatalog(), Clock())
+    unknown = command("palpite", musica="Nada Disso")
+    unknown["data"]["name"] = "musiquiz"
+    resp = app(media_games={"musiquiz": service}).handle(event(unknown))
+    assert reply(resp) == "Música desconhecida: 'Nada Disso'." and fresh.saved == []

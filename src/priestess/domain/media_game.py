@@ -166,6 +166,8 @@ class MediaParticipation:
     guess_id: str
     correct: bool
     points: int
+    display_name: str = ""
+    """Nome no servidor quando jogou (para a revelação listar quem acertou)."""
 
 
 class _Identified(Protocol):

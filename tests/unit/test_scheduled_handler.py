@@ -253,11 +253,11 @@ def test_anuncio_do_encerramento_manual_vai_para_o_jogo_certo():
 
 def test_anuncio_de_jogo_desconhecido_falha_para_a_lambda_retentar():
     a, _, _ = app()
-    with pytest.raises(ValueError, match="musiquiz"):
+    with pytest.raises(ValueError, match="xadrez"):
         a.handle(
             {
                 "action": "media_announce",
-                "game": "musiquiz",
+                "game": "xadrez",
                 "guild_id": "g",
                 "round_date": "2026-12-24",
             }

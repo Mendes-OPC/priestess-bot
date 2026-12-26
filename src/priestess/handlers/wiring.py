@@ -31,8 +31,9 @@ from priestess.application.catalog_admin import (
 )
 from priestess.application.guess_who import GUESS_WHO
 from priestess.application.installs import GuildInstallService
-from priestess.application.media_game import MediaGameService
+from priestess.application.media_game import MediaGameService, MediaGameSpec
 from priestess.application.media_round import MediaGameRound
+from priestess.application.musiquiz import MUSIQUIZ
 from priestess.application.owner import OwnerAlerts
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
@@ -42,7 +43,7 @@ from priestess.application.setup import GuildSetupService
 from priestess.handlers.http import InteractionApp
 from priestess.handlers.scheduled import ScheduledApp
 from priestess.handlers.services import Services
-from priestess.handlers.texts import ArkdleTexts, GuessWhoTexts, SeasonTexts
+from priestess.handlers.texts import ArkdleTexts, GuessWhoTexts, MusiquizTexts, SeasonTexts
 
 
 def build_interaction_app() -> InteractionApp:
@@ -53,6 +54,7 @@ def build_interaction_app() -> InteractionApp:
     s3 = boto3.client("s3")
     catalog = S3ArkdleCatalog(s3, os.environ["CATALOG_BUCKET"], clock)
     guess_who_catalog_s3 = S3GuessWhoCatalog(s3, os.environ["CATALOG_BUCKET"], clock)
+    musiquiz_catalog_s3 = S3MusiquizCatalog(s3, os.environ["CATALOG_BUCKET"], clock)
     async_work = LambdaAsyncWork(boto3.client("lambda"), os.environ["SCHEDULED_FUNCTION"])
     services = Services(
         arkdle=ArkdleService(repo, catalog, clock),
@@ -63,14 +65,17 @@ def build_interaction_app() -> InteractionApp:
             [
                 arkdle_catalog(catalog),
                 guess_who_catalog(guess_who_catalog_s3),
-                musiquiz_catalog(S3MusiquizCatalog(s3, os.environ["CATALOG_BUCKET"], clock)),
+                musiquiz_catalog(musiquiz_catalog_s3),
             ],
             S3CatalogStore(s3, os.environ["CATALOG_BUCKET"]),
         ),
         media_games={
             GUESS_WHO.name: MediaGameService(
-                GUESS_WHO, _guess_who_repo(dynamodb, table), guess_who_catalog_s3, clock
-            )
+                GUESS_WHO, _media_repo(dynamodb, table, GUESS_WHO), guess_who_catalog_s3, clock
+            ),
+            MUSIQUIZ.name: MediaGameService(
+                MUSIQUIZ, _media_repo(dynamodb, table, MUSIQUIZ), musiquiz_catalog_s3, clock
+            ),
         },
     )
     verifier = SignatureVerifier(os.environ["DISCORD_PUBLIC_KEY"])
@@ -96,15 +101,24 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     media = S3MediaStore(s3, bucket)
     guess_who_s3 = S3GuessWhoCatalog(s3, bucket, clock)
     arkdle = ArkdleRound(DynamoArkdleRepository(dynamodb, table), catalog, setup, ArkdleTexts())
+    musiquiz_s3 = S3MusiquizCatalog(s3, bucket, clock)
     guess_who = MediaGameRound(
-        GUESS_WHO, _guess_who_repo(dynamodb, table), guess_who_s3, media, setup, GuessWhoTexts()
+        GUESS_WHO,
+        _media_repo(dynamodb, table, GUESS_WHO),
+        guess_who_s3,
+        media,
+        setup,
+        GuessWhoTexts(),
+    )
+    musiquiz = MediaGameRound(
+        MUSIQUIZ, _media_repo(dynamodb, table, MUSIQUIZ), musiquiz_s3, media, setup, MusiquizTexts()
     )
     rounds = RoundService(
         guilds=guilds,
         seasons=seasons,
         setup=setup,
         clock=clock,
-        games=[arkdle, guess_who],
+        games=[arkdle, guess_who, musiquiz],
         texts=ArkdleTexts(),
         owner=owner,
     )
@@ -121,7 +135,7 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     games = [
         arkdle_catalog(catalog),
         guess_who_catalog(guess_who_s3),
-        musiquiz_catalog(S3MusiquizCatalog(s3, bucket, clock)),
+        musiquiz_catalog(musiquiz_s3),
     ]
     publisher = CatalogPublisher(discord, S3CatalogStore(s3, bucket), games, media)
     return ScheduledApp(
@@ -133,9 +147,10 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         creator,
         ending,
         publisher,
-        media_games={GUESS_WHO.name: guess_who},
+        media_games={GUESS_WHO.name: guess_who, MUSIQUIZ.name: musiquiz},
     )
 
 
-def _guess_who_repo(dynamodb: object, table: str) -> DynamoMediaGameRepository:
-    return DynamoMediaGameRepository(dynamodb, table, "GUESS_WHO", GUESS_WHO.rules.title)
+def _media_repo(dynamodb: object, table: str, spec: MediaGameSpec) -> DynamoMediaGameRepository:
+    """A chave da sessão usa o escopo do jogo no ranking ("GUESS_WHO", "MUSIQUIZ")."""
+    return DynamoMediaGameRepository(dynamodb, table, spec.name.upper(), spec.rules.title)

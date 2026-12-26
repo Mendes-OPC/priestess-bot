@@ -20,3 +20,11 @@ class ConflictError(PriestessError):
 
 class InfrastructureError(PriestessError):
     """Dependência externa falhou (DynamoDB, S3, Discord). Nunca vira 'não encontrado'."""
+
+
+class CatalogNotPublishedError(DomainError):
+    """O catálogo do jogo nunca foi publicado: o jogo fica parado, sem falha nem alarme.
+
+    Diferente de um catálogo publicado que não pôde ser lido (InfrastructureError): aqui o S3
+    respondeu, e a resposta é que o arquivo não existe.
+    """

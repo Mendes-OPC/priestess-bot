@@ -224,6 +224,8 @@ def test_lista_participantes_da_rodada(repo):
     guess(repo, session, "333", "Amiya")
     players = {p.user_id: p.correct for p in repo.list_participations(GUILD, DAY)}
     assert players == {USER: True, "333": False}
+    # O nome de exibição do momento do palpite vai junto, para a revelação listar quem acertou.
+    assert {p.display_name for p in repo.list_participations(GUILD, DAY)} == {"Jogador"}
 
 
 def test_falha_do_dynamodb_vira_erro_de_infraestrutura(dynamodb):
