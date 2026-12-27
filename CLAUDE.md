@@ -184,3 +184,34 @@ Decisões (confirmadas em 25/12):
     Falta no roteiro: `/guess-who encerrar` sem permissão e o `/musiquiz palpite` com nome errado.
 
 Plano 4 concluído em 27/12: os três jogos do MVP estão em produção.
+
+## Plano 5 (28/12/2026–04/01/2027, ~3–4 h/dia): v2
+
+Meta: perfil e histórico, exportações e reconciliação de agendamentos (seção 2 da arquitetura), no
+recorte enxuto. Requisitos: Mestre, perfil (Q322, Q341), exportações (seção 8) e seção 10.1 da
+arquitetura. Fora: cancelamento e retenção configurável de exportações, Legal Hold, reconciliação de
+ranking (Q365–369). A transição de temporada de 01/01 é conferida no meio; correções têm prioridade.
+
+Decisões (confirmadas em 27/12):
+- `/perfil` responde só a quem pediu (efêmero); `jogador:` mostra o de outro membro.
+- Histórico por um índice novo (GSI2 pelo jogador nos itens de participação), sem contadores: as
+  estatísticas saem de uma consulta por jogador e temporada (no máximo ~270 itens).
+- Exportação entregue como anexo na DM, não por URL pré-assinada (a assinatura da Lambda expira com a
+  credencial temporária, antes das 24 h); cópia em `exports/` por 24 h para reenvio.
+- Abertura recuperada pela reconciliação só até as 16h (6 h de jogo); depois, o dia fica sem rodada
+  na Guild e o proprietário é avisado.
+
+26. (28/12) Histórico: GSI2 nos itens de participação dos três jogos (data, jogo, palpite, resultado,
+    pontos, temporada); ferramenta para preencher os dados desde 23/12.
+    **Código pronto** em 27/12: GSI2 (`HIST#<guild>#<user>`, `<data>#<jogo>`) gravado com cada
+    participação, `domain/history.py`, `DynamoHistoryRepository`, ação `backfill_history` na
+    agendada (Query por sessão, sem Scan; idempotente) e seção em `docs/operacao.md`. Falta deploy
+    e rodar o preenchimento.
+27. (29/12) `/perfil`: partidas, acertos, erros, taxa e pontos, por jogo e geral; `temporada:`.
+28. (30/12) `/perfil historico`: resumo paginado e detalhe de uma rodada; a resposta do dia só
+    aparece depois da revelação.
+29. (31/12) Exportações: `/exportacao criar|status` (proprietário), trabalho na agendada, CSV/JSON
+    de ranking, participações e sorteios, anexo na DM, registro de cada pedido.
+30. (02/01) Reconciliação: registro de cada disparo, verificação por hora que executa o que faltou
+    dentro da janela segura, confere os agendamentos e avisa o proprietário.
+31. (04/01) Deploy, preenchimento, teste nos dois servidores, documento e README.

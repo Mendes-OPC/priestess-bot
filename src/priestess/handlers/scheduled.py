@@ -8,6 +8,7 @@ Eventos aceitos:
 - {"action": "ranking" | "announce_win" | "create_season" | "upload_catalog"
   | "media_announce", ...}, enviados
   pela função HTTP.
+- {"action": "backfill_history"}, invocado à mão pelo operador (docs/operacao.md).
 
 Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
 tentativas, manda o evento para a fila de destino de falha (ADR-007).
@@ -15,7 +16,7 @@ tentativas, manda o evento para a fila de destino de falha (ADR-007).
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
@@ -53,6 +54,8 @@ class ScheduledApp:
     catalog: CatalogPublisher
     media_games: Mapping[str, MediaGameRound] = field(default_factory=dict)
     """Rodada de cada jogo de mídia, pelo nome (para o anúncio do encerramento manual)."""
+    backfill_history: Callable[[], int] | None = None
+    """Preenche o histórico das participações antigas; idempotente (operação manual)."""
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
@@ -79,6 +82,10 @@ class ScheduledApp:
             return self._upload_catalog(event)
         if action == "media_announce":
             return self._media_announce(event, event["game"])
+        if action == "backfill_history" and self.backfill_history:
+            result = {"action": action, "filled": self.backfill_history()}
+            logger.info(json.dumps(result))
+            return result
         if action == "guess_who_announce":
             # Formato anterior à generalização (Dia 19); só um evento em voo pode trazê-lo.
             return self._media_announce(event, "guess_who")

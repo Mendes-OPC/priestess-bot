@@ -74,6 +74,12 @@ class PriestessStack(Stack):
             partition_key=dynamodb.Attribute(name="GSI1PK", type=dynamodb.AttributeType.STRING),
             sort_key=dynamodb.Attribute(name="GSI1SK", type=dynamodb.AttributeType.STRING),
         )
+        # Histórico por jogador (/perfil): esparso, só nos itens de participação.
+        table.add_global_secondary_index(
+            index_name="GSI2",
+            partition_key=dynamodb.Attribute(name="GSI2PK", type=dynamodb.AttributeType.STRING),
+            sort_key=dynamodb.Attribute(name="GSI2SK", type=dynamodb.AttributeType.STRING),
+        )
         table_access = iam.PolicyStatement(
             actions=TABLE_ACTIONS,
             resources=[table.table_arn, f"{table.table_arn}/index/*"],

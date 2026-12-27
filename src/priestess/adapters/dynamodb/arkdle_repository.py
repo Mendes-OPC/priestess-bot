@@ -19,7 +19,7 @@ from priestess.adapters.dynamodb.scores import (  # noqa: F401 (reexportados)
     score_pk,
     score_update,
 )
-from priestess.adapters.dynamodb.table import PK, SK
+from priestess.adapters.dynamodb.table import PK, SK, history_keys
 from priestess.domain.arkdle import (
     ArkdleSession,
     GuessOutcome,
@@ -316,6 +316,7 @@ class DynamoArkdleRepository:
             "attempts": p.attempts,
             "points": p.points,
             "season_id": session.season_id,
+            **history_keys(session.guild_id, p.user_id, session.round_date, GAME),
             "updated_at": iso(now),
             "finished_at": iso(now) if p.status is not PlayerStatus.PLAYING else None,
         }

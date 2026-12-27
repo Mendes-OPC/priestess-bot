@@ -24,7 +24,7 @@ from priestess.adapters.dynamodb.codec import (
     ser,
 )
 from priestess.adapters.dynamodb.scores import ALL, read_scores, score_update
-from priestess.adapters.dynamodb.table import PK, SK
+from priestess.adapters.dynamodb.table import PK, SK, history_keys
 from priestess.domain.arkdle import RoundNotOpenError
 from priestess.domain.errors import ConflictError, InfrastructureError
 from priestess.domain.media_game import (
@@ -373,6 +373,7 @@ class DynamoMediaGameRepository:
             "points": p.points,
             "display_name": display_name,
             "season_id": session.season_id,
+            **history_keys(session.guild_id, p.user_id, session.round_date, self._game),
             "guessed_at": iso(now),
         }
         return {

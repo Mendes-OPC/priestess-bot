@@ -93,6 +93,18 @@ A ferramenta confere o formato pelo conteúdo, mede a duração e lista todos os
 enviar. Sem erros, rode sem `--dry-run` e publique com `/catalogo enviar jogo:Musiquiz` anexando
 `catalogs/musiquiz/tracks.json`. São necessárias pelo menos 8 músicas ativas.
 
+## Preencher o histórico (uma vez, depois do deploy do Dia 26)
+
+As participações gravadas antes do histórico não têm as chaves do índice do `/perfil`. Uma
+invocação da função agendada as preenche, do início da primeira temporada até hoje, nas Guilds
+ativas. Rodar de novo não muda nada:
+
+```powershell
+aws lambda invoke --function-name NOME_DA_FUNCAO_AGENDADA --cli-binary-format raw-in-base64-out --payload '{"action":"backfill_history"}' saida.json
+```
+
+A saída diz quantas participações foram preenchidas (`filled`).
+
 ## Ler os logs
 
 Os nomes dos grupos de log estão nas saídas `ScheduledLogGroup` e `HttpLogGroup`. Cada execução

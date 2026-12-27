@@ -4,6 +4,7 @@ Os segredos são lidos do SSM na inicialização do contêiner e ficam só na me
 """
 
 import os
+from datetime import timedelta
 
 import boto3
 
@@ -13,6 +14,7 @@ from priestess.adapters.discord.rest import DiscordRest
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.adapters.dynamodb.arkdle_repository import DynamoArkdleRepository
 from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
+from priestess.adapters.dynamodb.history_backfill import backfill_history
 from priestess.adapters.dynamodb.media_game_repository import DynamoMediaGameRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
@@ -40,6 +42,7 @@ from priestess.application.rounds import RoundService
 from priestess.application.season_end import SeasonEndService
 from priestess.application.seasons import SeasonCreator, SeasonQueries
 from priestess.application.setup import GuildSetupService
+from priestess.domain.calendar import round_date
 from priestess.handlers.http import InteractionApp
 from priestess.handlers.scheduled import ScheduledApp
 from priestess.handlers.services import Services
@@ -148,7 +151,24 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         ending,
         publisher,
         media_games={GUESS_WHO.name: guess_who, MUSIQUIZ.name: musiquiz},
+        backfill_history=lambda: _backfill(dynamodb, table, guilds, seasons, clock),
     )
+
+
+def _backfill(
+    dynamodb: object,
+    table: str,
+    guilds: DynamoGuildRepository,
+    seasons: DynamoSeasonRepository,
+    clock: SystemClock,
+) -> int:
+    """Do início da primeira temporada até hoje, nas Guilds ativas."""
+    starts = [s.first_day for s in seasons.list_all()]
+    if not starts:
+        return 0
+    first, today = min(starts), round_date(clock.now())
+    days = [first + timedelta(days=n) for n in range((today - first).days + 1)]
+    return backfill_history(dynamodb, table, guilds.list_active(), days)
 
 
 def _media_repo(dynamodb: object, table: str, spec: MediaGameSpec) -> DynamoMediaGameRepository:
