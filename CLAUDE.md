@@ -26,6 +26,9 @@ justificáveis em entrevista.
   23/12.
 - ADR-007: falhas do agendador em duas camadas (RetryPolicy/DLQ no Scheduler e destino OnFailure na
   Lambda), duas filas SQS com alarme, reprocessamento manual. Idade máxima curta na abertura.
+- ADR-008: histórico por índice esparso (GSI2), sem contadores. ADR-009: exportação como anexo na
+  DM, cópia por 24 h. ADR-010: reconciliação de hora em hora (abertura até 16h, encerramento sem
+  prazo).
 - Python 3.12; segredos no SSM Parameter Store (SecureString), nunca em arquivo.
 - Comandos com subcomandos (`/arkdle palpite`), com um catálogo único de comandos que gera o registro e
   o roteamento.
@@ -238,3 +241,18 @@ Decisões (confirmadas em 27/12):
     (sorteios do segundo servidor, 7 linhas, entregue na DM), `status` e `reenviar`, sem erros.
 
 Plano 5 concluído em 27/12: perfil, histórico, exportações e reconciliação em produção.
+
+## Plano 6 (28/12/2026–01/01/2027, ~3–4 h/dia): fechamento de portfólio
+
+Meta: o projeto pronto para mostrar em entrevista, sem funcionalidade nova. Itens da seção
+"Futuro" continuam fora.
+
+32. (28/12) ADRs da v2 no documento: histórico por índice sem contadores, exportação como anexo na
+    DM, reconciliação de hora em hora com janela segura.
+    **Feito** em 27/12: ADR-008, ADR-009 e ADR-010 no documento (contexto, decisão, alternativas
+    e consequências), na tabela de ADRs e na referência do ADR-007.
+33. (29/12) Diagrama de arquitetura com a v2 (documento e `docs/arquitetura.png` do README).
+34. (30/12) Roteiro manual restante: `/guess-who encerrar` sem permissão e `/musiquiz palpite`
+    com nome errado; correções, se houver.
+35. (01/01) Transição de temporada: pódio da beta em #ranking, sem aviso de "sem temporada", primeira
+    rodada da `2027-t1` às 12h e registro da reconciliação.
