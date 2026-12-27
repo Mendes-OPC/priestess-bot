@@ -13,6 +13,9 @@ baixo uso e **código testável sem AWS nem Discord**.
 | **Guess Who**: reconheça o operador pela silhueta; uma tentativa por dia | Em produção desde 25/12/2026 |
 | **Musiquiz**: reconheça a música por um trecho de até 60 s; uma tentativa por dia | Em produção desde 26/12/2026 |
 
+Desde 27/12/2026 também estão no ar o perfil e o histórico de cada jogador (`/perfil`), as exportações
+do proprietário em CSV ou JSON (`/exportacao`) e a reconciliação de hora em hora do agendador.
+
 ![Arquitetura: o palpite responde na hora; o que depende do Discord roda na Lambda agendada](docs/arquitetura.png)
 
 ## Como funciona
@@ -34,9 +37,14 @@ baixo uso e **código testável sem AWS nem Discord**.
   Um jogo sem catálogo publicado fica parado, sem falha nem alarme.
 - **Ranking por índice.** A chave de ordenação do GSI já embute os desempates (maior pontuação, quem
   chegou primeiro, menor ID), então o top 10 é uma Query e a paginação usa a própria chave como cursor.
-- **Falhas visíveis.** As falhas do agendador caem em duas filas SQS, uma para falha de entrega e outra
-  para falha de execução, cada uma com alarme. Todo o processamento é idempotente, então reprocessar é
-  seguro.
+- **Histórico sem contadores.** Cada participação entra num índice esparso por jogador (GSI2); o
+  `/perfil` calcula partidas, acertos e pontos na leitura, então não há contador que possa divergir.
+- **Exportações pela DM.** A Lambda HTTP registra o pedido e a agendada manda o arquivo como anexo na
+  DM, com uma cópia no S3 por 24 h. O CSV neutraliza fórmulas em nomes de jogadores (injeção de CSV).
+- **Falhas visíveis e recuperadas.** As falhas do agendador caem em duas filas SQS, uma para falha de
+  entrega e outra para falha de execução, cada uma com alarme. Cada disparo fica registrado, e uma
+  verificação de hora em hora refaz o que faltou: a abertura até as 16h, o encerramento sem prazo.
+  Todo o processamento é idempotente, então refazer é seguro.
 
 ## Decisões principais
 
@@ -56,7 +64,7 @@ Cada decisão tem um ADR com contexto, alternativas e consequências no Document
 ```text
 src/priestess/
   domain/        regras puras: pontuação, sorteio, temporadas (sem AWS, sem Discord)
-  application/   casos de uso: palpite, rodadas, setup da Guild, ranking
+  application/   casos de uso: palpite, rodadas, setup, ranking, perfil, exportações, reconciliação
   ports/         interfaces que os casos de uso usam
   adapters/      DynamoDB, S3, Discord (assinatura e REST), invocação assíncrona
   handlers/      pontos de entrada das Lambdas, catálogo de comandos e composição
@@ -73,7 +81,7 @@ vira "rodada não encontrada".
 
 ## Testes
 
-352 testes, rodados no CI a cada push junto com o lint e o `cdk synth`:
+414 testes, rodados no CI a cada push junto com o lint e o `cdk synth`:
 
 - **Domínio e casos de uso** com fakes em memória.
 - **Repositórios** contra o DynamoDB e o S3 do [moto](https://github.com/getmoto/moto), nunca contra

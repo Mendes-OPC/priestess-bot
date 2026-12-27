@@ -232,3 +232,9 @@ Decisões (confirmadas em 27/12):
     `SchedulerInspector` e agendamento `priestess-reconcile` aos 20 min; agendamentos fixos com
     nome fixo (o deploy troca os dois). Avisos ao proprietário únicos por dia. Falta deploy.
 31. (04/01) Deploy, preenchimento, teste nos dois servidores, documento e README.
+    **No ar** em 27/12: deploy dos Dias 27–30 e comandos registrados; reconciliação conferida
+    (encerramento de 26/12 registrado, sem revelação repetida). Documento v0.9 (seções 6.7, 7.1,
+    8.1 e 10.1) e README. Teste no Discord em 27/12: `/perfil ver|historico`, `/exportacao criar`
+    (sorteios do segundo servidor, 7 linhas, entregue na DM), `status` e `reenviar`, sem erros.
+
+Plano 5 concluído em 27/12: perfil, histórico, exportações e reconciliação em produção.
