@@ -205,9 +205,12 @@ Decisões (confirmadas em 27/12):
     pontos, temporada); ferramenta para preencher os dados desde 23/12.
     **Código pronto** em 27/12: GSI2 (`HIST#<guild>#<user>`, `<data>#<jogo>`) gravado com cada
     participação, `domain/history.py`, `DynamoHistoryRepository`, ação `backfill_history` na
-    agendada (Query por sessão, sem Scan; idempotente) e seção em `docs/operacao.md`. Falta deploy
-    e rodar o preenchimento.
+    agendada (Query por sessão, sem Scan; idempotente) e seção em `docs/operacao.md`. No ar em
+    27/12: deploy e preenchimento (13 participações).
 27. (29/12) `/perfil`: partidas, acertos, erros, taxa e pontos, por jogo e geral; `temporada:`.
+    **Código pronto** em 27/12: `/perfil ver jogador: temporada:` na Lambda HTTP (efêmero, sem
+    Discord), `domain/profile.py` (estatísticas do histórico; Arkdle em andamento só conta depois
+    das 22h, como erro) e `application/profile.py`. Falta deploy e registro dos comandos.
 28. (30/12) `/perfil historico`: resumo paginado e detalhe de uma rodada; a resposta do dia só
     aparece depois da revelação.
 29. (31/12) Exportações: `/exportacao criar|status` (proprietário), trabalho na agendada, CSV/JSON

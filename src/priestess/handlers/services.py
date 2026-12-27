@@ -7,6 +7,7 @@ from priestess.application.arkdle import ArkdleService
 from priestess.application.catalog_admin import CatalogStatusQuery
 from priestess.application.installs import GuildInstallService
 from priestess.application.media_game import MediaGameService
+from priestess.application.profile import ProfileService
 from priestess.application.seasons import SeasonQueries
 from priestess.ports.discord import AsyncWork
 
@@ -20,3 +21,4 @@ class Services:
     catalog: CatalogStatusQuery
     media_games: Mapping[str, MediaGameService] = field(default_factory=dict)
     """Serviço de cada jogo de mídia, pelo nome da especificação ("guess_who")."""
+    profiles: ProfileService | None = None

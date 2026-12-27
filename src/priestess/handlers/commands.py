@@ -8,12 +8,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from priestess.handlers import arkdle, catalog, ranking, seasons
+from priestess.handlers import arkdle, catalog, profile, ranking, seasons
 from priestess.handlers.interaction import SUB_COMMAND, Interaction
 from priestess.handlers.media_game import close_handler, guess_handler
 from priestess.handlers.services import Services
 
 STRING = 3
+USER = 6
 ATTACHMENT = 11
 
 Handler = Callable[[Interaction, Services], dict[str, Any]]
@@ -107,6 +108,26 @@ COMMANDS: tuple[Command, ...] = (
                         "acao",
                         "Revelar a resposta ou cancelar sem revelar",
                         choices=(("Revelar", "revelar"), ("Cancelar", "cancelar")),
+                    ),
+                ),
+            ),
+        ),
+    ),
+    Command(
+        "perfil",
+        "Suas estatísticas nos três jogos (só você vê)",
+        subcommands=(
+            Subcommand(
+                "ver",
+                "Partidas, acertos, erros, taxa e pontos por jogo na temporada",
+                profile.show,
+                (
+                    Option("jogador", "Ver o perfil de outro membro", required=False, type=USER),
+                    Option(
+                        "temporada",
+                        "ID de uma temporada anterior (ex.: beta-2026-12)",
+                        required=False,
+                        max_length=40,
                     ),
                 ),
             ),

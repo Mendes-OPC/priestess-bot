@@ -15,6 +15,7 @@ from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.adapters.dynamodb.arkdle_repository import DynamoArkdleRepository
 from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
 from priestess.adapters.dynamodb.history_backfill import backfill_history
+from priestess.adapters.dynamodb.history_repository import DynamoHistoryRepository
 from priestess.adapters.dynamodb.media_game_repository import DynamoMediaGameRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
@@ -37,6 +38,7 @@ from priestess.application.media_game import MediaGameService, MediaGameSpec
 from priestess.application.media_round import MediaGameRound
 from priestess.application.musiquiz import MUSIQUIZ
 from priestess.application.owner import OwnerAlerts
+from priestess.application.profile import ProfileService
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundService
 from priestess.application.season_end import SeasonEndService
@@ -71,6 +73,9 @@ def build_interaction_app() -> InteractionApp:
                 musiquiz_catalog(musiquiz_catalog_s3),
             ],
             S3CatalogStore(s3, os.environ["CATALOG_BUCKET"]),
+        ),
+        profiles=ProfileService(
+            DynamoHistoryRepository(dynamodb, table), DynamoSeasonRepository(dynamodb, table), clock
         ),
         media_games={
             GUESS_WHO.name: MediaGameService(

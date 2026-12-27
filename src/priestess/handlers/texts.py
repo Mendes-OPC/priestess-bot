@@ -5,6 +5,7 @@ from datetime import date
 from typing import Any
 
 from priestess.application.catalog_admin import CatalogStatus, PublishResult
+from priestess.application.profile import Profile
 from priestess.application.ranking import RankingPage
 from priestess.application.seasons import SeasonView
 from priestess.domain import musiquiz
@@ -12,6 +13,7 @@ from priestess.domain.arkdle import ArkdleSession, Hint
 from priestess.domain.calendar import GAME_TZ
 from priestess.domain.guess_who import POINTS
 from priestess.domain.media_game import MediaParticipation, MediaSession
+from priestess.domain.profile import GameStats
 from priestess.domain.season import Season
 from priestess.ports.ranking_repository import RankingRow
 
@@ -211,6 +213,36 @@ class MusiquizTexts:
             "🚫 **O Musiquiz de hoje foi cancelado pela moderação.** "
             "A resposta não será revelada; pontos já ganhos continuam valendo."
         )
+
+
+PROFILE_GAMES = ("ARKDLE", "GUESS_WHO", "MUSIQUIZ")
+
+
+def _stats_line(label: str, s: GameStats) -> str:
+    if not s.plays:
+        return f"{label}: nenhuma partida"
+    rate = f"{round(100 * (s.win_rate or 0))}%"
+    plays = "partida" if s.plays == 1 else "partidas"
+    return (
+        f"{label}: {s.plays} {plays} · {s.wins} acertos · {s.misses} erros · {rate} · "
+        f"{s.points} pts"
+    )
+
+
+def profile_text(profile: Profile, own: bool) -> str:
+    """Perfil efêmero. A menção mostra o nome sem notificar (allowed_mentions vazio)."""
+    who = "Seu perfil" if own else f"Perfil de <@{profile.user_id}>"
+    lines = [f"📊 **{who}** · temporada {profile.season.season_id}"]
+    total = profile.total
+    if not total.plays and not total.in_progress:
+        lines.append("Nenhuma partida nesta temporada.")
+        return "\n".join(lines)
+    lines.append("**" + _stats_line("Geral", total) + "**")
+    lines += [_stats_line(SCOPE_LABELS[g], profile.stats[g]) for g in PROFILE_GAMES]
+    if total.in_progress:
+        n = total.in_progress
+        lines.append(f"{n} partida{'s' if n > 1 else ''} do Arkdle em andamento (conta às 22h).")
+    return "\n".join(lines)
 
 
 class SeasonTexts:

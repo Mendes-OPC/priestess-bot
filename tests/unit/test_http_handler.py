@@ -93,7 +93,15 @@ class GuildRepo:
         self.ensured.append(guild_id)
 
 
-def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None, media_games=None):
+def app(
+    repo=None,
+    jobs=None,
+    seasons=None,
+    owner_id="owner",
+    guilds=None,
+    media_games=None,
+    profiles=None,
+):
     jobs = jobs or Jobs()
     services = Services(
         ArkdleService(repo or Repo(), Catalog(), Clock()),
@@ -102,6 +110,7 @@ def app(repo=None, jobs=None, seasons=None, owner_id="owner", guilds=None, media
         GuildInstallService(guilds or GuildRepo(), jobs, Clock()),
         CatalogQuery(),
         media_games or {},
+        profiles,
     )
     verifier = SignatureVerifier(KEY.verify_key.encode().hex())
     return InteractionApp(verifier, services, Clock(), owner_id)
@@ -209,6 +218,7 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
         ("guess-who", "encerrar"),
         ("musiquiz", "palpite"),
         ("musiquiz", "encerrar"),
+        ("perfil", "ver"),
         ("ranking", ""),
         ("temporada", "criar"),
         ("temporada", "listar"),
@@ -642,3 +652,20 @@ def test_musiquiz_palpite_vai_para_o_servico_do_musiquiz():
     unknown["data"]["name"] = "musiquiz"
     resp = app(media_games={"musiquiz": service}).handle(event(unknown))
     assert reply(resp) == "Música desconhecida: 'Nada Disso'." and fresh.saved == []
+
+
+def test_perfil_responde_so_ao_jogador_e_aceita_outro_membro():
+    from priestess.application.profile import ProfileService
+    from priestess.domain.season import season_from_days
+    from tests.unit.test_profile import History, Seasons
+
+    history = History()
+    season = season_from_days("beta", DAY, date(2026, 12, 31))
+    a = app(profiles=ProfileService(history, Seasons(season), Clock()))
+    payload = command("ver")
+    payload["data"]["name"] = "perfil"
+    content = reply(a.handle(event(payload)))
+    assert "Seu perfil" in content and history.asked[:2] == ("g", "u1")
+    other = command("ver", jogador="42")
+    other["data"]["name"] = "perfil"
+    assert "Perfil de <@42>" in reply(a.handle(event(other)))
