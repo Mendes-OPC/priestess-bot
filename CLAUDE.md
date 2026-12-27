@@ -252,6 +252,8 @@ Meta: o projeto pronto para mostrar em entrevista, sem funcionalidade nova. Iten
     **Feito** em 27/12: ADR-008, ADR-009 e ADR-010 no documento (contexto, decisão, alternativas
     e consequências), na tabela de ADRs e na referência do ADR-007.
 33. (29/12) Diagrama de arquitetura com a v2 (documento e `docs/arquitetura.png` do README).
+    **Feito** em 27/12: rótulos do diagrama do documento atualizados (perfil, reconciliação de hora
+    em hora, DMs, GSI2, exportações no S3) sem redesenho, e `docs/arquitetura.png` regenerado dele.
 34. (30/12) Roteiro manual restante: `/guess-who encerrar` sem permissão e `/musiquiz palpite`
     com nome errado; correções, se houver.
 35. (01/01) Transição de temporada: pódio da beta em #ranking, sem aviso de "sem temporada", primeira
