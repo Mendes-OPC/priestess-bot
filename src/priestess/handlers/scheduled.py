@@ -8,6 +8,7 @@ Eventos aceitos:
 - {"action": "ranking" | "announce_win" | "create_season" | "upload_catalog"
   | "media_announce", ...}, enviados
   pela função HTTP.
+- {"action": "export" | "export_resend", "export_id": "..."}, de /exportacao.
 - {"action": "backfill_history"}, invocado à mão pelo operador (docs/operacao.md).
 
 Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
@@ -22,6 +23,7 @@ from datetime import date, datetime
 from typing import Any
 
 from priestess.application.catalog_admin import CatalogPublisher
+from priestess.application.exports import ExportJob
 from priestess.application.media_round import MediaGameRound
 from priestess.application.ranking import RankingService
 from priestess.application.rounds import RoundReport, RoundService
@@ -56,6 +58,7 @@ class ScheduledApp:
     """Rodada de cada jogo de mídia, pelo nome (para o anúncio do encerramento manual)."""
     backfill_history: Callable[[], int] | None = None
     """Preenche o histórico das participações antigas; idempotente (operação manual)."""
+    exports: ExportJob | None = None
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
@@ -82,6 +85,13 @@ class ScheduledApp:
             return self._upload_catalog(event)
         if action == "media_announce":
             return self._media_announce(event, event["game"])
+        if action == "export" and self.exports:
+            result = self._export(event["export_id"])
+            logger.info(json.dumps(result))
+            return result
+        if action == "export_resend" and self.exports:
+            sent = self.exports.resend(event["export_id"])
+            return {"action": action, "export_id": event["export_id"], "sent": sent}
         if action == "backfill_history" and self.backfill_history:
             result = {"action": action, "filled": self.backfill_history()}
             logger.info(json.dumps(result))
@@ -90,6 +100,12 @@ class ScheduledApp:
             # Formato anterior à generalização (Dia 19); só um evento em voo pode trazê-lo.
             return self._media_announce(event, "guess_who")
         raise ValueError(f"Ação desconhecida: {action!r}")
+
+    def _export(self, export_id: str) -> dict[str, Any]:
+        assert self.exports is not None
+        request = self.exports.run(export_id)
+        status = request.status.value if request else "NOT_FOUND"
+        return {"action": "export", "export_id": export_id, "status": status}
 
     def _report(self, action: str, report: RoundReport) -> dict[str, Any]:
         summary = {

@@ -12,6 +12,7 @@ from priestess.application.seasons import SeasonView
 from priestess.domain import musiquiz
 from priestess.domain.arkdle import ArkdleSession, Hint
 from priestess.domain.calendar import GAME_TZ
+from priestess.domain.exports import ExportRequest, ExportStatus
 from priestess.domain.guess_who import POINTS
 from priestess.domain.history import RoundResult
 from priestess.domain.media_game import MediaParticipation, MediaSession
@@ -315,6 +316,69 @@ def round_detail_text(detail: RoundDetail) -> str:
         label = "Palpites" if len(detail.guesses) > 1 else "Palpite"
         lines.append(f"{label}: " + ", ".join(escape_md(g) for g in detail.guesses))
     return "\n".join(lines)
+
+
+EXPORT_KINDS = {"ranking": "Ranking", "participacoes": "Participações", "sorteios": "Sorteios"}
+EXPORT_STATUS = {
+    ExportStatus.PENDING: "⏳ gerando",
+    ExportStatus.DONE: "✅ entregue",
+    ExportStatus.FAILED: "❌ falhou",
+}
+
+
+def _export_label(r: ExportRequest) -> str:
+    return (
+        f"{EXPORT_KINDS[r.kind]} em {r.fmt.upper()} · temporada {r.season_id} · "
+        f"servidor {r.guild_id}"
+    )
+
+
+def export_requested(r: ExportRequest) -> str:
+    return (
+        f"📦 Exportação `{r.export_id}` registrada: {_export_label(r)}.\n"
+        "O arquivo chega na sua DM em instantes. Acompanhe com /exportacao status."
+    )
+
+
+def export_resend_requested(r: ExportRequest) -> str:
+    return f"📦 Reenvio da exportação `{r.export_id}` pedido; o arquivo chega na sua DM."
+
+
+def export_status(items: list[tuple[ExportRequest, bool]]) -> str:
+    if not items:
+        return "Nenhuma exportação pedida ainda."
+    lines = ["**Exportações recentes** (horário de São Paulo)"]
+    for r, copy in items:
+        when = r.requested_at.astimezone(GAME_TZ).strftime("%d/%m %H:%M")
+        line = f"`{r.export_id}` · {when} · {_export_label(r)} · {EXPORT_STATUS[r.status]}"
+        if r.status is ExportStatus.DONE:
+            line += f" · {r.rows} linhas" + (" · cópia disponível" if copy else "")
+        if r.error:
+            line += f" · {escape_md(r.error)}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+class ExportMessages:
+    """Textos das DMs da exportação (ExportTexts da aplicação)."""
+
+    def export_delivered(self, r: ExportRequest) -> str:
+        return (
+            f"📦 Exportação `{r.export_id}`: {_export_label(r)}, {r.rows} linhas.\n"
+            "Uma cópia fica guardada por 24 h para /exportacao reenviar."
+        )
+
+    def export_failed(self, r: ExportRequest) -> str:
+        return f"❌ A exportação `{r.export_id}` falhou: {escape_md(r.error or '')}"
+
+    def export_resent(self, r: ExportRequest) -> str:
+        return f"📦 Reenvio da exportação `{r.export_id}`: {_export_label(r)}."
+
+    def export_expired(self, r: ExportRequest) -> str:
+        return (
+            f"A cópia da exportação `{r.export_id}` não está mais disponível. "
+            "Peça uma nova com /exportacao criar."
+        )
 
 
 class SeasonTexts:

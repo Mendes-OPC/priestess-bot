@@ -13,6 +13,10 @@ from priestess.adapters.aws_scheduler.season_schedules import SchedulerSeasonEnd
 from priestess.adapters.discord.rest import DiscordRest
 from priestess.adapters.discord.signature import SignatureVerifier
 from priestess.adapters.dynamodb.arkdle_repository import DynamoArkdleRepository
+from priestess.adapters.dynamodb.export_repository import (
+    DynamoExportRepository,
+    DynamoParticipationSource,
+)
 from priestess.adapters.dynamodb.guild_repository import DynamoGuildRepository
 from priestess.adapters.dynamodb.history_backfill import backfill_history
 from priestess.adapters.dynamodb.history_repository import DynamoHistoryRepository
@@ -22,6 +26,7 @@ from priestess.adapters.dynamodb.round_summaries import DynamoRoundSummaries
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog, S3GuessWhoCatalog, S3MusiquizCatalog
 from priestess.adapters.s3.catalog_store import S3CatalogStore
+from priestess.adapters.s3.export_store import S3ExportStore
 from priestess.adapters.s3.media_store import S3MediaStore
 from priestess.adapters.system_clock import SystemClock
 from priestess.application.arkdle import ArkdleService
@@ -33,6 +38,7 @@ from priestess.application.catalog_admin import (
     guess_who_catalog,
     musiquiz_catalog,
 )
+from priestess.application.exports import ExportJob, ExportRequests
 from priestess.application.guess_who import GUESS_WHO
 from priestess.application.history_view import CatalogNames, HistoryService
 from priestess.application.installs import GuildInstallService
@@ -50,7 +56,13 @@ from priestess.domain.calendar import round_date
 from priestess.handlers.http import InteractionApp
 from priestess.handlers.scheduled import ScheduledApp
 from priestess.handlers.services import Services
-from priestess.handlers.texts import ArkdleTexts, GuessWhoTexts, MusiquizTexts, SeasonTexts
+from priestess.handlers.texts import (
+    ArkdleTexts,
+    ExportMessages,
+    GuessWhoTexts,
+    MusiquizTexts,
+    SeasonTexts,
+)
 
 
 def build_interaction_app() -> InteractionApp:
@@ -78,6 +90,9 @@ def build_interaction_app() -> InteractionApp:
         ),
         profiles=ProfileService(
             DynamoHistoryRepository(dynamodb, table), DynamoSeasonRepository(dynamodb, table), clock
+        ),
+        exports=ExportRequests(
+            DynamoExportRepository(dynamodb, table), DynamoSeasonRepository(dynamodb, table), clock
         ),
         histories=HistoryService(
             DynamoHistoryRepository(dynamodb, table),
@@ -172,6 +187,18 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         publisher,
         media_games={GUESS_WHO.name: guess_who, MUSIQUIZ.name: musiquiz},
         backfill_history=lambda: _backfill(dynamodb, table, guilds, seasons, clock),
+        exports=ExportJob(
+            DynamoExportRepository(dynamodb, table),
+            S3ExportStore(s3, bucket),
+            discord,
+            DynamoRankingRepository(dynamodb, table),
+            DynamoParticipationSource(dynamodb, table),
+            DynamoRoundSummaries(dynamodb, table),
+            seasons,
+            guilds,
+            ExportMessages(),
+            clock,
+        ),
     )
 
 

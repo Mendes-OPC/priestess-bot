@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from priestess.application.arkdle import ArkdleService
 from priestess.application.catalog_admin import CatalogStatusQuery
+from priestess.application.exports import ExportRequests
 from priestess.application.history_view import HistoryService
 from priestess.application.installs import GuildInstallService
 from priestess.application.media_game import MediaGameService
@@ -24,3 +25,4 @@ class Services:
     """Serviço de cada jogo de mídia, pelo nome da especificação ("guess_who")."""
     profiles: ProfileService | None = None
     histories: HistoryService | None = None
+    exports: ExportRequests | None = None

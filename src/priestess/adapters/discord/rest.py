@@ -88,9 +88,11 @@ class DiscordRest:
             return False
         return True
 
-    def direct_message(self, user_id: str, content: str) -> str:
+    def direct_message(
+        self, user_id: str, content: str, attachment: Attachment | None = None
+    ) -> str:
         channel = self._call("POST", "/users/@me/channels", {"recipient_id": user_id})["id"]
-        return self.post_message(channel, content)
+        return self.post_message(channel, content, attachment)
 
     def fetch_attachment(self, url: str, max_bytes: int) -> bytes:
         _check_cdn(url)

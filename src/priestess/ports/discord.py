@@ -23,7 +23,7 @@ class AttachmentRejectedError(DomainError):
 
 @dataclass(frozen=True)
 class Attachment:
-    """Arquivo enviado junto com uma mensagem (imagem do Guess Who)."""
+    """Arquivo enviado junto com uma mensagem (mídia dos jogos, exportação na DM)."""
 
     filename: str
     data: bytes
@@ -53,7 +53,9 @@ class DiscordGateway(Protocol):
         """O bot ainda está no servidor? (403 ou 404 ao ler o servidor = removido.)"""
         ...
 
-    def direct_message(self, user_id: str, content: str) -> str:
+    def direct_message(
+        self, user_id: str, content: str, attachment: Attachment | None = None
+    ) -> str:
         """Mensagem direta (abre o canal de DM se preciso) e devolve o ID da mensagem."""
         ...
 

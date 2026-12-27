@@ -219,6 +219,11 @@ Decisões (confirmadas em 27/12):
     revela) e palpites de outro jogador ocultos até a revelação. Falta deploy e registro dos comandos.
 29. (31/12) Exportações: `/exportacao criar|status` (proprietário), trabalho na agendada, CSV/JSON
     de ranking, participações e sorteios, anexo na DM, registro de cada pedido.
+    **Código pronto** em 27/12: `domain/exports.py` (pedido, CSV com `;` e BOM, fórmulas
+    neutralizadas, JSON), `application/exports.py` (`ExportRequests` na HTTP, `ExportJob` na
+    agendada: pedido terminado não é refeito; falha de infraestrutura deixa pendente e retenta),
+    pedidos em `PK=EXPORT`, cópia em `exports/` com regra de 1 dia e `/exportacao reenviar` (prazo
+    de 24 h conferido no código). Falta deploy e registro dos comandos do proprietário.
 30. (02/01) Reconciliação: registro de cada disparo, verificação por hora que executa o que faltou
     dentro da janela segura, confere os agendamentos e avisa o proprietário.
 31. (04/01) Deploy, preenchimento, teste nos dois servidores, documento e README.

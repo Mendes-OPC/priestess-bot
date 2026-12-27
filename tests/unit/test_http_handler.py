@@ -225,6 +225,9 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
         ("temporada", "listar"),
         ("catalogo", "enviar"),
         ("catalogo", "status"),
+        ("exportacao", "criar"),
+        ("exportacao", "status"),
+        ("exportacao", "reenviar"),
     }
 
 
@@ -457,7 +460,7 @@ def test_opcao_de_arquivo_e_registrada_como_anexo():
 
 def test_servidor_de_administracao_pode_receber_so_os_comandos_do_proprietario():
     names = {c["name"] for c in registration_payload(include_owner=True, include_players=False)}
-    assert names == {"temporada", "catalogo"}
+    assert names == {"temporada", "catalogo", "exportacao"}
 
 
 # --- Guess Who ---------------------------------------------------------------------------------
@@ -709,3 +712,25 @@ def test_historico_pagina_por_botao_e_detalhe_pelo_menu():
         "data": {"custom_id": "histd:u1:beta-2026-12", "values": ["2026-12-20#ARKDLE"]},
     }
     assert "Arkdle · 20/12/2026" in reply(a.handle(event(pick)))
+
+
+def test_exportacao_registra_e_entrega_o_trabalho_a_agendada():
+    from priestess.application.exports import ExportRequests
+    from priestess.domain.season import season_from_days
+    from tests.unit.test_exports import Exports
+    from tests.unit.test_profile import Seasons
+
+    jobs = Jobs()
+    season = season_from_days("beta", DAY, date(2026, 12, 31))
+    a = app(jobs=jobs, owner_id="u1")
+    object.__setattr__(
+        a._services, "exports", ExportRequests(Exports(), Seasons(season), Clock(), lambda n: "e1")
+    )
+    payload = command("criar", guild="712116469923840032", dados="sorteios")
+    payload["data"]["name"] = "exportacao"
+    content = reply(a.handle(event(payload)))
+    assert "`e1` registrada: Sorteios em CSV" in content
+    assert jobs.sent[-1] == {"action": "export", "export_id": "e1"}
+
+    other = app(owner_id="outro")
+    assert "proprietário" in reply(other.handle(event(payload))).lower()

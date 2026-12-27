@@ -100,6 +100,18 @@ class PriestessStack(Stack):
             enforce_ssl=True,
             removal_policy=RemovalPolicy.RETAIN,
         )
+        # Exportações: cópia para reenvio por 24 h (o prazo exato é conferido no código; a regra
+        # apaga com até um dia de atraso). Bucket versionado: a versão antiga e o marcador de
+        # exclusão também saem, senão a cópia continuaria guardada.
+        bucket.add_lifecycle_rule(
+            id="exports-24h",
+            prefix="exports/",
+            expiration=Duration.days(1),
+            noncurrent_version_expiration=Duration.days(1),
+        )
+        bucket.add_lifecycle_rule(
+            id="exports-delete-markers", prefix="exports/", expired_object_delete_marker=True
+        )
 
         # --- Alarmes ------------------------------------------------------------------------
 
@@ -168,9 +180,15 @@ class PriestessStack(Stack):
         # Só PutObject (grant_put também daria tags, retenção e legal hold).
         scheduled_fn.add_to_role_policy(
             iam.PolicyStatement(
-                actions=["s3:PutObject"], resources=[bucket.arn_for_objects("catalogs/*")]
+                actions=["s3:PutObject"],
+                resources=[
+                    bucket.arn_for_objects("catalogs/*"),
+                    bucket.arn_for_objects("exports/*"),
+                ],
             )
         )
+        # /exportacao reenviar lê a cópia guardada.
+        bucket.grant_read(scheduled_fn, "exports/*")
         scheduled_fn.add_to_role_policy(
             iam.PolicyStatement(
                 actions=["ssm:GetParameter"],

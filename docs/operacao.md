@@ -105,6 +105,20 @@ aws lambda invoke --function-name NOME_DA_FUNCAO_AGENDADA --cli-binary-format ra
 
 A saída diz quantas participações foram preenchidas (`filled`).
 
+## Exportações
+
+`/exportacao criar dados: formato: servidor: temporada:` (comando do proprietário, só no servidor
+de teste) registra o pedido e a função agendada manda o arquivo na sua DM. `servidor:` é o ID do
+servidor exportado (padrão: o atual); `temporada:` vale a vigente se ficar vazia.
+
+- Ranking: uma linha por jogador e escopo (geral e cada jogo), na ordem do ranking.
+- Participações: uma linha por palpite, do primeiro dia da temporada até hoje.
+- Sorteios: a resposta de cada rodada; a rodada ainda aberta sai sem a resposta.
+
+`/exportacao status` lista os 10 pedidos mais recentes. Um pedido que ficou "gerando" esgotou as
+retentativas e está na fila de falhas (seção abaixo). `/exportacao reenviar id:` manda de novo um
+arquivo entregue nas últimas 24 h; a cópia em `exports/` é apagada pela regra do bucket.
+
 ## Ler os logs
 
 Os nomes dos grupos de log estão nas saídas `ScheduledLogGroup` e `HttpLogGroup`. Cada execução

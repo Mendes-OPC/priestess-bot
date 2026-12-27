@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from priestess.handlers import arkdle, catalog, profile, ranking, seasons
+from priestess.handlers import arkdle, catalog, exports, profile, ranking, seasons
 from priestess.handlers.interaction import SUB_COMMAND, Interaction
 from priestess.handlers.media_game import close_handler, guess_handler
 from priestess.handlers.services import Services
@@ -197,6 +197,54 @@ COMMANDS: tuple[Command, ...] = (
                 ),
             ),
             Subcommand("status", "Mostra as versões em uso", catalog.status),
+        ),
+        owner_only=True,
+    ),
+    Command(
+        "exportacao",
+        "Exporta dados de uma temporada para a sua DM (proprietário)",
+        subcommands=(
+            Subcommand(
+                "criar",
+                "Gera um CSV ou JSON e manda na sua DM",
+                exports.create,
+                (
+                    Option(
+                        "dados",
+                        "O que exportar",
+                        choices=(
+                            ("Ranking", "ranking"),
+                            ("Participações", "participacoes"),
+                            ("Sorteios", "sorteios"),
+                        ),
+                    ),
+                    Option(
+                        "formato",
+                        "Formato do arquivo",
+                        required=False,
+                        choices=(("CSV", "csv"), ("JSON", "json")),
+                    ),
+                    Option(
+                        "servidor",
+                        "ID do servidor (padrão: este)",
+                        required=False,
+                        max_length=20,
+                    ),
+                    Option(
+                        "temporada",
+                        "ID da temporada (padrão: a vigente)",
+                        required=False,
+                        max_length=40,
+                    ),
+                ),
+            ),
+            Subcommand("status", "Mostra os pedidos recentes", exports.status),
+            Subcommand(
+                "reenviar",
+                "Manda de novo um arquivo das últimas 24 h",
+                exports.resend,
+                (Option("id", "ID da exportação (ver /exportacao status)", max_length=40),),
+            ),
         ),
         owner_only=True,
     ),
