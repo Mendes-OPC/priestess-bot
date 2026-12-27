@@ -223,6 +223,13 @@ def test_abertura_tardia_e_descartada():
     assert report.skipped == {"*": "abertura tardia"} and arkdle.sessions == {}
 
 
+def test_reconciliacao_aceita_atraso_maior_na_abertura():
+    guilds, discord = Guilds(GuildConfig("g")), Discord()
+    service, arkdle = build(guilds, discord, now=OPEN_AT + timedelta(hours=3))
+    report = service.open_rounds(OPEN_AT, late_limit=timedelta(hours=4))
+    assert report.done == ["g"] and ("g", DAY) in arkdle.sessions
+
+
 def test_sem_temporada_nao_abre():
     guilds, discord = Guilds(GuildConfig("g")), Discord()
     service, arkdle = build(guilds, discord, seasons=())

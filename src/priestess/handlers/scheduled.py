@@ -9,6 +9,7 @@ Eventos aceitos:
   | "media_announce", ...}, enviados
   pela função HTTP.
 - {"action": "export" | "export_resend", "export_id": "..."}, de /exportacao.
+- {"action": "reconcile"}, de hora em hora: refaz o que faltou (application/reconcile.py).
 - {"action": "backfill_history"}, invocado à mão pelo operador (docs/operacao.md).
 
 Uma exceção que escapa daqui faz a Lambda retentar a invocação assíncrona e, esgotadas as
@@ -26,15 +27,18 @@ from priestess.application.catalog_admin import CatalogPublisher
 from priestess.application.exports import ExportJob
 from priestess.application.media_round import MediaGameRound
 from priestess.application.ranking import RankingService
+from priestess.application.reconcile import Reconciler, run_from
 from priestess.application.rounds import RoundReport, RoundService
 from priestess.application.season_end import SeasonEndService
 from priestess.application.seasons import SeasonCreator
 from priestess.application.setup import GuildSetupService
+from priestess.domain.calendar import round_date
 from priestess.domain.errors import DomainError, PriestessError
 from priestess.domain.season import Season
 from priestess.handlers import texts
 from priestess.ports.discord import DiscordGateway
 from priestess.ports.guild_repository import GuildRepository
+from priestess.ports.reconcile import RunLog
 
 logger = logging.getLogger("priestess.scheduled")
 logger.setLevel(logging.INFO)
@@ -59,6 +63,9 @@ class ScheduledApp:
     backfill_history: Callable[[], int] | None = None
     """Preenche o histórico das participações antigas; idempotente (operação manual)."""
     exports: ExportJob | None = None
+    runs: RunLog | None = None
+    """Registro de cada disparo das 12h e 22h (seção 10.1)."""
+    reconciler: Reconciler | None = None
 
     def handle(self, event: dict[str, Any]) -> dict[str, Any]:
         action = event.get("action")
@@ -66,12 +73,18 @@ class ScheduledApp:
             at = _scheduled(event)
             ended = self.season_end.end_due(at)
             opened = self.rounds.open_rounds(at)
+            self._record(opened, at, action)  # antes de somar as falhas do fim de temporada
             opened.failed.update({f"fim:{g}": e for g, e in ended.failed.items()})
             return self._report(action, opened)
         if action == "end_season":
             return self._report(action, self.season_end.end_due(_scheduled(event)))
         if action == "close_rounds":
-            return self._report(action, self.rounds.close_rounds(_scheduled(event)))
+            at = _scheduled(event)
+            closed = self.rounds.close_rounds(at)
+            self._record(closed, at, action)
+            return self._report(action, closed)
+        if action == "reconcile" and self.reconciler:
+            return self._reconcile()
         if action == "setup":
             config = self.setup.ensure(event["guild_id"])
             return {"action": action, "complete": config.setup_complete}
@@ -106,6 +119,31 @@ class ScheduledApp:
         request = self.exports.run(export_id)
         status = request.status.value if request else "NOT_FOUND"
         return {"action": "export", "export_id": export_id, "status": status}
+
+    def _record(self, report: RoundReport, scheduled_at: datetime, action: str) -> None:
+        """Registro do disparo para a reconciliação. Falhar aqui não pode derrubar a rodada:
+        sem registro, a verificação só refaz o que já é idempotente."""
+        if self.runs is None:
+            return
+        run = run_from(report, round_date(scheduled_at), action, "schedule", scheduled_at)
+        try:
+            self.runs.record(run)
+        except PriestessError:
+            logger.exception("Não consegui registrar o disparo %s", action)
+
+    def _reconcile(self) -> dict[str, Any]:
+        assert self.reconciler is not None
+        result = self.reconciler.reconcile()
+        summary = {
+            "action": "reconcile",
+            "actions": result.actions,
+            "alerts": result.alerts,
+            "failed": result.failed,
+        }
+        # Falhas ficam no log e no registro; a próxima hora tenta de novo (sem retentativa
+        # da Lambda, que só repetiria o mesmo trabalho em minutos).
+        logger.info(json.dumps(summary, ensure_ascii=False))
+        return summary
 
     def _report(self, action: str, report: RoundReport) -> dict[str, Any]:
         summary = {

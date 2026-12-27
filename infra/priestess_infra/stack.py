@@ -30,6 +30,9 @@ PUBLIC_KEY_PARAM = "/priestess/discord/public-key"
 BOT_TOKEN_PARAM = "/priestess/discord/bot-token"
 OWNER_ID_PARAM = "/priestess/discord/owner-id"
 SEASON_SCHEDULE_GROUP = "priestess-seasons"
+OPEN_SCHEDULE = "priestess-open-rounds"
+CLOSE_SCHEDULE = "priestess-close-rounds"
+RECONCILE_SCHEDULE = "priestess-reconcile"
 TIMEZONE = "America/Sao_Paulo"
 
 # Ações do DynamoDB usadas pelo código (seção 9): sem Scan, Delete nem BatchWrite.
@@ -219,11 +222,15 @@ class PriestessStack(Stack):
         scheduled_fn.grant_invoke(scheduler_role)
         delivery_failures.grant_send_messages(scheduler_role)
 
-        def schedule(name: str, hour: int, action: str, max_age: Duration) -> None:
+        def schedule(
+            name: str, schedule_name: str, cron: str, action: str, max_age: Duration
+        ) -> None:
             scheduler.CfnSchedule(
                 self,
                 name,
-                schedule_expression=f"cron(0 {hour} * * ? *)",
+                # Nome fixo: a reconciliação confere se o agendamento existe e está ativo.
+                name=schedule_name,
+                schedule_expression=f"cron({cron})",
                 schedule_expression_timezone=TIMEZONE,
                 flexible_time_window=scheduler.CfnSchedule.FlexibleTimeWindowProperty(mode="OFF"),
                 target=scheduler.CfnSchedule.TargetProperty(
@@ -244,8 +251,31 @@ class PriestessStack(Stack):
             )
 
         # Abertura com idade máxima curta: melhor não abrir do que abrir fora de hora.
-        schedule("OpenRounds", 12, "open_rounds", Duration.minutes(15))
-        schedule("CloseRounds", 22, "close_rounds", Duration.hours(1))
+        schedule("OpenRounds", OPEN_SCHEDULE, "0 12 * * ? *", "open_rounds", Duration.minutes(15))
+        schedule("CloseRounds", CLOSE_SCHEDULE, "0 22 * * ? *", "close_rounds", Duration.hours(1))
+        # Reconciliação (seção 10.1): aos 20 min de cada hora, depois da idade máxima da
+        # abertura (15 min), para não correr junto com uma retentativa do disparo das 12h.
+        schedule("Reconcile", RECONCILE_SCHEDULE, "20 * * * ? *", "reconcile", Duration.minutes(30))
+        scheduled_fn.add_environment("OPEN_SCHEDULE", OPEN_SCHEDULE)
+        scheduled_fn.add_environment("CLOSE_SCHEDULE", CLOSE_SCHEDULE)
+        scheduled_fn.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["scheduler:GetSchedule"],
+                resources=[
+                    self.format_arn(
+                        service="scheduler", resource="schedule", resource_name=f"default/{n}"
+                    )
+                    for n in (OPEN_SCHEDULE, CLOSE_SCHEDULE)
+                ]
+                + [
+                    self.format_arn(
+                        service="scheduler",
+                        resource="schedule",
+                        resource_name=f"{SEASON_SCHEDULE_GROUP}/*",
+                    )
+                ],
+            )
+        )
 
         # Fim de temporada (seção 6.4): um agendamento único por temporada, criado pela função
         # agendada no /temporada criar. Grupo próprio para limitar a permissão a ele.

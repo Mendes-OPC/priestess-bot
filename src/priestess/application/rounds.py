@@ -76,10 +76,13 @@ class RoundService:
 
     # Abertura (12h) -----------------------------------------------------------------------------
 
-    def open_rounds(self, scheduled_at: datetime) -> RoundReport:
+    def open_rounds(
+        self, scheduled_at: datetime, late_limit: timedelta = LATE_OPEN_LIMIT
+    ) -> RoundReport:
+        """`late_limit` maior só para a reconciliação, que recupera a abertura até as 16h."""
         report = RoundReport()
         now = self._clock.now()
-        if now - scheduled_at > LATE_OPEN_LIMIT:
+        if now - scheduled_at > late_limit:
             logger.warning(
                 "Abertura de %s descartada: atraso de %s", scheduled_at, now - scheduled_at
             )

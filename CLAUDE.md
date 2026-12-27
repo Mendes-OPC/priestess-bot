@@ -226,4 +226,9 @@ Decisões (confirmadas em 27/12):
     de 24 h conferido no código). Falta deploy e registro dos comandos do proprietário.
 30. (02/01) Reconciliação: registro de cada disparo, verificação por hora que executa o que faltou
     dentro da janela segura, confere os agendamentos e avisa o proprietário.
+    **Código pronto** em 27/12: `domain/reconcile.py` (janelas: abertura até 16h depois dos 15 min
+    de idade máxima, encerramento a partir das 23h e no dia seguinte), `application/reconcile.py`
+    (`Reconciler`), registro `RUN#<data>` gravado a cada disparo (`adapters/dynamodb/run_log.py`),
+    `SchedulerInspector` e agendamento `priestess-reconcile` aos 20 min; agendamentos fixos com
+    nome fixo (o deploy troca os dois). Avisos ao proprietário únicos por dia. Falta deploy.
 31. (04/01) Deploy, preenchimento, teste nos dois servidores, documento e README.

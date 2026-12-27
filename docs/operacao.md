@@ -119,6 +119,27 @@ servidor exportado (padrão: o atual); `temporada:` vale a vigente se ficar vazi
 retentativas e está na fila de falhas (seção abaixo). `/exportacao reenviar id:` manda de novo um
 arquivo entregue nas últimas 24 h; a cópia em `exports/` é apagada pela regra do bucket.
 
+## Reconciliação (de hora em hora)
+
+O agendamento `priestess-reconcile` roda aos 20 min de cada hora e lê o registro dos disparos
+(`PK=RUN#<data>` na tabela, um item por abertura e encerramento):
+
+- abertura das 12h que não aconteceu ou falhou numa Guild: refeita até as 16h. Depois, o dia fica
+  sem rodada onde faltou e o proprietário recebe uma DM (uma por dia);
+- encerramento das 22h: refeito a partir das 23h e no dia seguinte, sem prazo;
+- fins de temporada pendentes: processados;
+- agendamentos: avisa se `priestess-open-rounds` ou `priestess-close-rounds` sumiu ou foi
+  desativado, e recria o fim de uma temporada futura que sumiu.
+
+Ver o registro de um dia:
+
+```powershell
+aws dynamodb query --profile priestess --region sa-east-1 --table-name <tabela> --key-condition-expression "PK = :pk" --expression-attribute-values '{\":pk\":{\"S\":\"RUN#2026-12-28\"}}'
+```
+
+Deploy: evite 11h45–12h15 e 21h45–22h15. Uma mudança nos agendamentos fixos troca o recurso, e
+um disparo nesse intervalo pode se perder (a reconciliação recupera, mas com até 1 h de atraso).
+
 ## Ler os logs
 
 Os nomes dos grupos de log estão nas saídas `ScheduledLogGroup` e `HttpLogGroup`. Cada execução

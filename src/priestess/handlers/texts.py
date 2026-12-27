@@ -17,6 +17,7 @@ from priestess.domain.guess_who import POINTS
 from priestess.domain.history import RoundResult
 from priestess.domain.media_game import MediaParticipation, MediaSession
 from priestess.domain.profile import GameStats
+from priestess.domain.reconcile import TriggerRun
 from priestess.domain.season import Season
 from priestess.ports.ranking_repository import RankingRow
 
@@ -379,6 +380,40 @@ class ExportMessages:
             f"A cópia da exportação `{r.export_id}` não está mais disponível. "
             "Peça uma nova com /exportacao criar."
         )
+
+
+def _guild_list(ids: list[str]) -> str:
+    shown = ", ".join(ids[:10])
+    return shown + (f" e mais {len(ids) - 10}" if len(ids) > 10 else "")
+
+
+class ReconcileMessages:
+    """Avisos da reconciliação ao proprietário (ReconcileTexts da aplicação)."""
+
+    def open_missed(self, day: date, run: TriggerRun | None) -> str:
+        when = day.strftime("%d/%m")
+        failed = list(run.failed) if run else []
+        if run is None:
+            what = "O disparo das 12h não aconteceu e nenhuma rodada abriu."
+        elif failed:
+            what = f"A abertura falhou em {len(failed)} servidor(es): {_guild_list(failed)}."
+        else:
+            what = "A abertura foi descartada por atraso."
+        return (
+            f"⚠️ **Rodadas de {when}:** {what} A recuperação vai só até as 16h, então esse dia "
+            "fica sem rodada onde faltou. Veja os logs da função agendada."
+        )
+
+    def close_failing(self, day: date, run: TriggerRun) -> str:
+        failed = list(run.failed)
+        return (
+            f"⚠️ **Encerramento de {day.strftime('%d/%m')}** ainda falha em "
+            f"{len(failed)} servidor(es): {_guild_list(failed)}. A verificação tenta de novo "
+            "a cada hora."
+        )
+
+    def schedules_broken(self, problems: list[str]) -> str:
+        return "⚠️ **Agendamentos com problema:**\n" + "\n".join(f"- {p}" for p in problems)
 
 
 class SeasonTexts:

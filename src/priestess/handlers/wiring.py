@@ -9,6 +9,7 @@ from datetime import timedelta
 import boto3
 
 from priestess.adapters.aws_lambda.async_work import LambdaAsyncWork
+from priestess.adapters.aws_scheduler.inspector import SchedulerInspector
 from priestess.adapters.aws_scheduler.season_schedules import SchedulerSeasonEnd
 from priestess.adapters.discord.rest import DiscordRest
 from priestess.adapters.discord.signature import SignatureVerifier
@@ -23,6 +24,7 @@ from priestess.adapters.dynamodb.history_repository import DynamoHistoryReposito
 from priestess.adapters.dynamodb.media_game_repository import DynamoMediaGameRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
 from priestess.adapters.dynamodb.round_summaries import DynamoRoundSummaries
+from priestess.adapters.dynamodb.run_log import DynamoRunLog
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog, S3GuessWhoCatalog, S3MusiquizCatalog
 from priestess.adapters.s3.catalog_store import S3CatalogStore
@@ -48,6 +50,7 @@ from priestess.application.musiquiz import MUSIQUIZ
 from priestess.application.owner import OwnerAlerts
 from priestess.application.profile import ProfileService
 from priestess.application.ranking import RankingService
+from priestess.application.reconcile import Reconciler
 from priestess.application.rounds import RoundService
 from priestess.application.season_end import SeasonEndService
 from priestess.application.seasons import SeasonCreator, SeasonQueries
@@ -61,6 +64,7 @@ from priestess.handlers.texts import (
     ExportMessages,
     GuessWhoTexts,
     MusiquizTexts,
+    ReconcileMessages,
     SeasonTexts,
 )
 
@@ -161,8 +165,9 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         owner=owner,
     )
     ranking = RankingService(seasons, DynamoRankingRepository(dynamodb, table), discord, clock)
+    scheduler_client = boto3.client("scheduler")
     season_end = SchedulerSeasonEnd(
-        boto3.client("scheduler"),
+        scheduler_client,
         group=os.environ["SEASON_SCHEDULE_GROUP"],
         function_arn=function_arn,
         role_arn=os.environ["SCHEDULER_ROLE_ARN"],
@@ -170,6 +175,25 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
     )
     creator = SeasonCreator(seasons, season_end, clock)
     ending = SeasonEndService(seasons, guilds, rounds, ranking, setup, owner, clock, SeasonTexts())
+    runs = DynamoRunLog(dynamodb, table)
+    reconciler = Reconciler(
+        rounds,
+        ending,
+        runs,
+        SchedulerInspector(
+            scheduler_client,
+            {
+                os.environ["OPEN_SCHEDULE"]: "abertura das 12h",
+                os.environ["CLOSE_SCHEDULE"]: "encerramento das 22h",
+            },
+            os.environ["SEASON_SCHEDULE_GROUP"],
+        ),
+        season_end,
+        seasons,
+        owner,
+        ReconcileMessages(),
+        clock,
+    )
     games = [
         arkdle_catalog(catalog),
         guess_who_catalog(guess_who_s3),
@@ -187,6 +211,8 @@ def build_scheduled_app(function_arn: str) -> ScheduledApp:
         publisher,
         media_games={GUESS_WHO.name: guess_who, MUSIQUIZ.name: musiquiz},
         backfill_history=lambda: _backfill(dynamodb, table, guilds, seasons, clock),
+        runs=runs,
+        reconciler=reconciler,
         exports=ExportJob(
             DynamoExportRepository(dynamodb, table),
             S3ExportStore(s3, bucket),

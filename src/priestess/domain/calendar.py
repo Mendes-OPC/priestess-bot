@@ -16,3 +16,8 @@ def round_date(now: datetime) -> date:
 def closes_at(day: date) -> datetime:
     """Prazo da rodada do dia: 22h em São Paulo."""
     return datetime.combine(day, CLOSES_AT, tzinfo=GAME_TZ)
+
+
+def opens_at(day: date) -> datetime:
+    """Abertura da rodada do dia: 12h em São Paulo."""
+    return datetime.combine(day, OPENS_AT, tzinfo=GAME_TZ)
