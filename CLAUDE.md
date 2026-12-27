@@ -178,3 +178,9 @@ Decisões (confirmadas em 25/12):
     sem catálogo publicado (`CatalogNotPublishedError`) o jogo fica parado, sem falha nem alarme.
     Falta deploy, registro dos comandos e o catálogo.
 25. (03/01) Deploy, carga, teste nos dois servidores, documento e README.
+    **Feito** em 27/12: deploy em 26/12, 80 trechos e catálogo no ar (a primeira publicação revelou
+    um defeito, corrigido em `3390b6b`), primeira rodada em 26/12 nos dois servidores sem falhas,
+    revelação às 22h com um acerto. Documento v0.8 (seção 6.6, 6.2, 6.5, 8.1, 8.4) e README.
+    Falta no roteiro: `/guess-who encerrar` sem permissão e o `/musiquiz palpite` com nome errado.
+
+Plano 4 concluído em 27/12: os três jogos do MVP estão em produção.
