@@ -36,6 +36,7 @@ TIMEZONE = "America/Sao_Paulo"
 # TransactWriteItems é autorizado item a item por Put/Update/ConditionCheck.
 TABLE_ACTIONS = [
     "dynamodb:GetItem",
+    "dynamodb:BatchGetItem",
     "dynamodb:Query",
     "dynamodb:PutItem",
     "dynamodb:UpdateItem",

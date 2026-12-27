@@ -11,6 +11,7 @@ PONG = 1
 CHANNEL_MESSAGE = 4
 DEFERRED_CHANNEL_MESSAGE = 5
 DEFERRED_UPDATE_MESSAGE = 6
+UPDATE_MESSAGE = 7
 EPHEMERAL = 1 << 6
 
 SUB_COMMAND = 1
@@ -36,6 +37,8 @@ class Interaction:
     """Anexos enviados em opções do tipo arquivo, por ID (data.resolved.attachments)."""
     permissions: int = 0
     """Permissões do membro no canal, calculadas pelo Discord (member.permissions)."""
+    values: tuple[str, ...] = ()
+    """Opções escolhidas num menu de seleção (data.values)."""
 
     def can_manage_guild(self) -> bool:
         return bool(self.permissions & (MANAGE_GUILD | ADMINISTRATOR))
@@ -69,6 +72,7 @@ def parse(payload: dict[str, Any]) -> Interaction:
         token=payload.get("token", ""),
         attachments=(data.get("resolved") or {}).get("attachments") or {},
         permissions=int(member.get("permissions") or 0),
+        values=tuple(data.get("values") or ()),
     )
 
 
@@ -80,6 +84,24 @@ def private_message(content: str) -> dict[str, Any]:
     return {
         "type": CHANNEL_MESSAGE,
         "data": {"content": content, "flags": EPHEMERAL, "allowed_mentions": {"parse": []}},
+    }
+
+
+def private_with_components(content: str, components: list[dict[str, Any]]) -> dict[str, Any]:
+    reply = private_message(content)
+    reply["data"]["components"] = components
+    return reply
+
+
+def update_message(content: str, components: list[dict[str, Any]]) -> dict[str, Any]:
+    """Clique respondido na hora: a própria mensagem (efêmera) é trocada."""
+    return {
+        "type": UPDATE_MESSAGE,
+        "data": {
+            "content": content,
+            "components": components,
+            "allowed_mentions": {"parse": []},
+        },
     }
 
 

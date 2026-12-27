@@ -219,6 +219,7 @@ def test_catalogo_de_comandos_gera_registro_e_rotas_coerentes():
         ("musiquiz", "palpite"),
         ("musiquiz", "encerrar"),
         ("perfil", "ver"),
+        ("perfil", "historico"),
         ("ranking", ""),
         ("temporada", "criar"),
         ("temporada", "listar"),
@@ -669,3 +670,42 @@ def test_perfil_responde_so_ao_jogador_e_aceita_outro_membro():
     other = command("ver", jogador="42")
     other["data"]["name"] = "perfil"
     assert "Perfil de <@42>" in reply(a.handle(event(other)))
+
+
+def test_historico_pagina_por_botao_e_detalhe_pelo_menu():
+    from priestess.application.history_view import HistoryService
+    from priestess.domain.season import season_from_days
+    from tests.unit.test_history_view import SUMMARIES, Names, Rounds, entry
+    from tests.unit.test_profile import History, Seasons
+
+    season = season_from_days("beta-2026-12", DAY, date(2026, 12, 31))
+    many = [entry("ARKDLE", d) for d in range(31, 19, -1)]
+    histories = HistoryService(History(many), Seasons(season), Rounds(SUMMARIES), Names(), Clock())
+    a = app()
+    object.__setattr__(a._services, "histories", histories)
+
+    payload = command("historico")
+    payload["data"]["name"] = "perfil"
+    data = json.loads(a.handle(event(payload))["body"])["data"]
+    assert data["flags"] == EPHEMERAL and "Página 1 de 2" in data["content"]
+    menu, buttons = data["components"]
+    assert menu["components"][0]["custom_id"] == "histd:u1:beta-2026-12"
+    nxt = buttons["components"][1]
+    assert nxt["custom_id"] == "hist:u1:beta-2026-12:1" and not nxt["disabled"]
+
+    click = {
+        "type": 3,
+        "guild_id": "g",
+        "member": {"user": {"id": "u1"}},
+        "data": {"custom_id": nxt["custom_id"]},
+    }
+    body = json.loads(a.handle(event(click))["body"])
+    assert body["type"] == 7 and "Página 2 de 2" in body["data"]["content"]
+
+    pick = {
+        "type": 3,
+        "guild_id": "g",
+        "member": {"user": {"id": "u1"}},
+        "data": {"custom_id": "histd:u1:beta-2026-12", "values": ["2026-12-20#ARKDLE"]},
+    }
+    assert "Arkdle · 20/12/2026" in reply(a.handle(event(pick)))

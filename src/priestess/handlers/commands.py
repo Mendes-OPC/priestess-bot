@@ -131,6 +131,20 @@ COMMANDS: tuple[Command, ...] = (
                     ),
                 ),
             ),
+            Subcommand(
+                "historico",
+                "Suas rodadas na temporada, com o detalhe de cada uma",
+                profile.history,
+                (
+                    Option("jogador", "Ver o histórico de outro membro", required=False, type=USER),
+                    Option(
+                        "temporada",
+                        "ID de uma temporada anterior (ex.: beta-2026-12)",
+                        required=False,
+                        max_length=40,
+                    ),
+                ),
+            ),
         ),
     ),
     Command(
@@ -188,7 +202,11 @@ COMMANDS: tuple[Command, ...] = (
     ),
 )
 
-COMPONENTS: dict[str, Handler] = {ranking.BUTTON_PREFIX: ranking.next_page}
+COMPONENTS: dict[str, Handler] = {
+    ranking.BUTTON_PREFIX: ranking.next_page,
+    profile.PAGE_BUTTON: profile.history_page,
+    profile.DETAIL_MENU: profile.history_detail,
+}
 
 
 def _option(opt: Option) -> dict[str, Any]:

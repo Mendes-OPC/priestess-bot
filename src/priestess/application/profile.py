@@ -29,6 +29,21 @@ class Profile:
         return self.stats["ALL"]
 
 
+def resolve_season(seasons: list[Season], season_id: str | None, now: datetime) -> Season:
+    """Temporada pedida pelo ID ou, sem ID, a vigente."""
+    if season_id:
+        found = next((s for s in seasons if s.season_id == season_id.strip()), None)
+        if found is None:
+            raise SeasonNotFoundError(f"Não existe a temporada {season_id.strip()!r}.")
+        return found
+    current = current_season(seasons, now)
+    if current is None:
+        raise SeasonNotFoundError(
+            "Não há temporada vigente. Use a opção temporada para ver uma anterior."
+        )
+    return current
+
+
 class ProfileService:
     def __init__(self, history: HistoryRepository, seasons: SeasonRepository, clock: Clock) -> None:
         self._history = history
@@ -37,7 +52,7 @@ class ProfileService:
 
     def profile(self, guild_id: str, user_id: str, season_id: str | None = None) -> Profile:
         now = self._clock.now()
-        season = self._season(season_id, now)
+        season = resolve_season(self._seasons.list_all(), season_id, now)
         entries = [
             e
             for e in self._history.list_entries(
@@ -46,17 +61,3 @@ class ProfileService:
             if e.season_id == season.season_id
         ]
         return Profile(user_id, season, compute_stats(entries, now))
-
-    def _season(self, season_id: str | None, now: datetime) -> Season:
-        seasons = self._seasons.list_all()
-        if season_id:
-            found = next((s for s in seasons if s.season_id == season_id.strip()), None)
-            if found is None:
-                raise SeasonNotFoundError(f"Não existe a temporada {season_id.strip()!r}.")
-            return found
-        current = current_season(seasons, now)
-        if current is None:
-            raise SeasonNotFoundError(
-                "Não há temporada vigente. Use a opção temporada para ver uma anterior."
-            )
-        return current

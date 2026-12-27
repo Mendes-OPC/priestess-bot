@@ -5,6 +5,7 @@ from datetime import date
 from typing import Any
 
 from priestess.application.catalog_admin import CatalogStatus, PublishResult
+from priestess.application.history_view import HistoryPage, HistoryRow, RoundDetail
 from priestess.application.profile import Profile
 from priestess.application.ranking import RankingPage
 from priestess.application.seasons import SeasonView
@@ -12,6 +13,7 @@ from priestess.domain import musiquiz
 from priestess.domain.arkdle import ArkdleSession, Hint
 from priestess.domain.calendar import GAME_TZ
 from priestess.domain.guess_who import POINTS
+from priestess.domain.history import RoundResult
 from priestess.domain.media_game import MediaParticipation, MediaSession
 from priestess.domain.profile import GameStats
 from priestess.domain.season import Season
@@ -223,8 +225,10 @@ def _stats_line(label: str, s: GameStats) -> str:
         return f"{label}: nenhuma partida"
     rate = f"{round(100 * (s.win_rate or 0))}%"
     plays = "partida" if s.plays == 1 else "partidas"
+    wins = "acerto" if s.wins == 1 else "acertos"
+    misses = "erro" if s.misses == 1 else "erros"
     return (
-        f"{label}: {s.plays} {plays} · {s.wins} acertos · {s.misses} erros · {rate} · "
+        f"{label}: {s.plays} {plays} · {s.wins} {wins} · {s.misses} {misses} · {rate} · "
         f"{s.points} pts"
     )
 
@@ -242,6 +246,74 @@ def profile_text(profile: Profile, own: bool) -> str:
     if total.in_progress:
         n = total.in_progress
         lines.append(f"{n} partida{'s' if n > 1 else ''} do Arkdle em andamento (conta às 22h).")
+    return "\n".join(lines)
+
+
+RESULT_LABELS = {
+    RoundResult.WON: "✅ acertou",
+    RoundResult.MISSED: "❌ errou",
+    RoundResult.PLAYING: "⏳ em andamento",
+}
+
+
+def _answer_label(row: HistoryRow) -> str:
+    if row.answer:
+        return escape_md(row.answer)
+    if row.summary and row.summary.status == "CANCELLED":
+        return "rodada cancelada"
+    return "resposta às 22h"
+
+
+def _short_day(day: date) -> str:
+    return day.strftime("%d/%m")
+
+
+def history_text(page: HistoryPage, own: bool) -> str:
+    who = "Seu histórico" if own else f"Histórico de <@{page.user_id}>"
+    head = f"📜 **{who}** · temporada {page.season.season_id}"
+    if not page.rows:
+        return head + "\nNenhuma partida nesta temporada."
+    lines = [head]
+    for row in page.rows:
+        e = row.entry
+        lines.append(
+            f"{_short_day(e.round_date)} · {SCOPE_LABELS[e.game]} · {_answer_label(row)} · "
+            f"{RESULT_LABELS[row.result]} · {e.points} pts"
+        )
+    if page.pages > 1:
+        lines.append(f"Página {page.page + 1} de {page.pages} ({page.total} rodadas)")
+    return "\n".join(lines)
+
+
+def history_option(row: HistoryRow) -> dict[str, str]:
+    """Opção do menu de detalhe: sem a resposta, que pode ainda não ter sido revelada."""
+    e = row.entry
+    return {
+        "label": f"{_short_day(e.round_date)} · {SCOPE_LABELS[e.game]}",
+        "description": RESULT_LABELS[row.result][2:],
+        "value": f"{e.round_date.isoformat()}#{e.game}",
+    }
+
+
+def round_detail_text(detail: RoundDetail) -> str:
+    row, e = detail.row, detail.row.entry
+    lines = [f"🔎 **{SCOPE_LABELS[e.game]} · {e.round_date.strftime('%d/%m/%Y')}**"]
+    answer = _answer_label(row)
+    if row.answer and row.summary and e.game == "MUSIQUIZ":
+        artist, seconds = row.summary.detail("artist"), row.summary.detail("duration_seconds")
+        answer += f", de {escape_md(artist)}" if artist else ""
+        answer += f" (trecho de {seconds} s)" if seconds else ""
+    lines.append(f"Resposta: {answer}")
+    result = RESULT_LABELS[row.result]
+    if e.game == "ARKDLE" and row.result is RoundResult.WON:
+        n = len(e.guesses)
+        result += f" em {n} tentativa{'s' if n > 1 else ''}"
+    lines.append(f"Resultado: {result} · {e.points} pts")
+    if detail.guesses is None:
+        lines.append("Palpites: ocultos até a revelação.")
+    elif detail.guesses:
+        label = "Palpites" if len(detail.guesses) > 1 else "Palpite"
+        lines.append(f"{label}: " + ", ".join(escape_md(g) for g in detail.guesses))
     return "\n".join(lines)
 
 

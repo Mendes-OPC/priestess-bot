@@ -18,6 +18,7 @@ from priestess.adapters.dynamodb.history_backfill import backfill_history
 from priestess.adapters.dynamodb.history_repository import DynamoHistoryRepository
 from priestess.adapters.dynamodb.media_game_repository import DynamoMediaGameRepository
 from priestess.adapters.dynamodb.ranking_repository import DynamoRankingRepository
+from priestess.adapters.dynamodb.round_summaries import DynamoRoundSummaries
 from priestess.adapters.dynamodb.season_repository import DynamoSeasonRepository
 from priestess.adapters.s3.catalog import S3ArkdleCatalog, S3GuessWhoCatalog, S3MusiquizCatalog
 from priestess.adapters.s3.catalog_store import S3CatalogStore
@@ -33,6 +34,7 @@ from priestess.application.catalog_admin import (
     musiquiz_catalog,
 )
 from priestess.application.guess_who import GUESS_WHO
+from priestess.application.history_view import CatalogNames, HistoryService
 from priestess.application.installs import GuildInstallService
 from priestess.application.media_game import MediaGameService, MediaGameSpec
 from priestess.application.media_round import MediaGameRound
@@ -76,6 +78,19 @@ def build_interaction_app() -> InteractionApp:
         ),
         profiles=ProfileService(
             DynamoHistoryRepository(dynamodb, table), DynamoSeasonRepository(dynamodb, table), clock
+        ),
+        histories=HistoryService(
+            DynamoHistoryRepository(dynamodb, table),
+            DynamoSeasonRepository(dynamodb, table),
+            DynamoRoundSummaries(dynamodb, table),
+            CatalogNames(
+                {
+                    "ARKDLE": catalog,
+                    "GUESS_WHO": guess_who_catalog_s3,
+                    "MUSIQUIZ": musiquiz_catalog_s3,
+                }
+            ),
+            clock,
         ),
         media_games={
             GUESS_WHO.name: MediaGameService(

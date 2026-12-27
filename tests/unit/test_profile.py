@@ -103,7 +103,7 @@ def test_texto_do_perfil():
     own = profile_text(profile, own=True)
     assert own.startswith("📊 **Seu perfil** · temporada beta-2026-12")
     assert "**Geral: 4 partidas · 2 acertos · 2 erros · 50% · 22 pts**" in own
-    assert "Arkdle: 2 partidas · 1 acertos · 1 erros · 50% · 7 pts" in own
+    assert "Arkdle: 2 partidas · 1 acerto · 1 erro · 50% · 7 pts" in own
     assert "1 partida do Arkdle em andamento" in own
     other = profile_text(replace(profile, user_id="42"), own=False)
     assert "Perfil de <@42>" in other

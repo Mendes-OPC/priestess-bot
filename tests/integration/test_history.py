@@ -82,3 +82,21 @@ def test_so_participacoes_entram_no_indice(dynamodb):
     items = dynamodb.scan(TableName=TABLE)["Items"]  # só no teste, contra o moto
     indexed = [i["SK"]["S"] for i in items if GSI2PK in i]
     assert indexed and all(sk.startswith("PLAYER#") for sk in indexed)
+
+
+def test_sessoes_da_pagina_numa_leitura_so(dynamodb):
+    from priestess.adapters.dynamodb.round_summaries import DynamoRoundSummaries
+
+    play_both(dynamodb)
+    found = DynamoRoundSummaries(dynamodb, TABLE).get_many(
+        ark.GUILD,
+        [
+            (date(2026, 12, 22), "ARKDLE"),
+            (date(2026, 12, 24), "GUESS_WHO"),
+            (date(2026, 12, 23), "MUSIQUIZ"),  # sem sessão: fica de fora
+        ],
+    )
+    assert set(found) == {(date(2026, 12, 22), "ARKDLE"), (date(2026, 12, 24), "GUESS_WHO")}
+    arkdle = found[(date(2026, 12, 22), "ARKDLE")]
+    assert arkdle.answer_name and arkdle.status == "ACTIVE" and not arkdle.revealed
+    assert DynamoRoundSummaries(dynamodb, TABLE).get_many("outra-guild", list(found)) == {}

@@ -213,6 +213,10 @@ Decisões (confirmadas em 27/12):
     das 22h, como erro) e `application/profile.py`. Falta deploy e registro dos comandos.
 28. (30/12) `/perfil historico`: resumo paginado e detalhe de uma rodada; a resposta do dia só
     aparece depois da revelação.
+    **Código pronto** em 27/12: `application/history_view.py` (10 por página, botões e menu de
+    seleção respondidos na hora, sem trabalho assíncrono), sessões da página num `BatchGetItem`
+    (`adapters/dynamodb/round_summaries.py`); resposta só com a sessão COMPLETED (cancelada nunca
+    revela) e palpites de outro jogador ocultos até a revelação. Falta deploy e registro dos comandos.
 29. (31/12) Exportações: `/exportacao criar|status` (proprietário), trabalho na agendada, CSV/JSON
     de ranking, participações e sorteios, anexo na DM, registro de cada pedido.
 30. (02/01) Reconciliação: registro de cada disparo, verificação por hora que executa o que faltou
