@@ -256,5 +256,8 @@ Meta: o projeto pronto para mostrar em entrevista, sem funcionalidade nova. Iten
     em hora, DMs, GSI2, exportações no S3) sem redesenho, e `docs/arquitetura.png` regenerado dele.
 34. (30/12) Roteiro manual restante: `/guess-who encerrar` sem permissão e `/musiquiz palpite`
     com nome errado; correções, se houver.
+    **Feito** em 27/12: nome errado no `/musiquiz palpite` recusado (`UnknownAnswerError`) sem
+    gravar participação, então a tentativa não foi gasta; sem correções. O `encerrar` sem permissão
+    ficou fora, por decisão do usuário (a recusa tem teste em `test_http_handler.py`).
 35. (01/01) Transição de temporada: pódio da beta em #ranking, sem aviso de "sem temporada", primeira
     rodada da `2027-t1` às 12h e registro da reconciliação.
